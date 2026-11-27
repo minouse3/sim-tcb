@@ -1,0 +1,39 @@
+# Version control and workspace metadata
+.git/
+.gitignore
+.dockerignore
+.agents/
+
+# Documentation
+README.md
+AGENTS.md
+docs/
+
+# Secrets and local Compose/dev configs
+.env
+.env.*
+docker-compose*.yml
+.air.toml
+
+# Build, test, and database backup artifacts
+bin/
+dist/
+tmp/
+*.exe
+*.test
+*.out
+coverage.*
+*.log
+backup_*.sql
+*.dump
+*.sql.bak
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
