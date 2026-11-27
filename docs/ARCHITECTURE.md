@@ -105,7 +105,7 @@ sim-tcb/
 │   │   └── response.go              # HTMX helpers (HX-Trigger toast, HX-Redirect, error rendering)
 │   └── ui/
 │       ├── layout/                  # Base HTML shell, sidebar, mobile drawer, toast container
-│       ├── components/              # Reusable badges, KPI cards, modals, empty/error states
+│       ├── components/              # Reusable Phosphor icons (icons.templ), badges, KPI cards, modals, states
 │       └── pages/                   # templ pages for all 8 screens (see DESIGN.md)
 ├── web/
 │   ├── src/input.css                # Tailwind CSS source + base focus/cursor accessibility rules

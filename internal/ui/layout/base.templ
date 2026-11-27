@@ -1,0 +1,308 @@
+package layout
+
+import "sim-tcb/internal/ui/components"
+
+type NavItem struct {
+	Label       string
+	MobileLabel string
+	Href        string
+	Key         string
+}
+
+var PrimaryNav = []NavItem{
+	{Label: "Dasbor Ringkasan", MobileLabel: "Dasbor", Href: "/dasbor", Key: "dasbor"},
+	{Label: "Data Stok Barang", MobileLabel: "Stok", Href: "/barang", Key: "barang"},
+	{Label: "Rekomendasi Restock", MobileLabel: "Restock", Href: "/restock", Key: "restock"},
+	{Label: "Laporan Stok", MobileLabel: "Laporan", Href: "/laporan", Key: "laporan"},
+	{Label: "Kategori & Pemasok", MobileLabel: "Kategori & Pemasok", Href: "/master", Key: "master"},
+}
+
+templ DocumentHead(title string) {
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+		<title>{ title } - Toko Alat-Alat Listrik Cahaya Baru</title>
+		<link rel="icon" href="/favicon.ico" sizes="any"/>
+		<link rel="icon" type="image/png" href="/static/img/favicon.png"/>
+		<link rel="apple-touch-icon" href="/static/img/icon-cb.png"/>
+		<link rel="stylesheet" href={ CSSHref() }/>
+		<script defer src="/static/js/htmx.min.js"></script>
+		<script defer src={ AppJSHref() }></script>
+		<script defer src="/static/js/alpine.min.js"></script>
+	</head>
+}
+
+templ AuthShell(title string) {
+	<!DOCTYPE html>
+	<html lang="id">
+		@DocumentHead(title)
+		<body class="bg-canvas text-ink antialiased">
+			<main class="min-h-dvh flex items-center justify-center p-4">
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
+
+templ AppShell(title string, activeNav string) {
+	<!DOCTYPE html>
+	<html lang="id">
+		@DocumentHead(title)
+		<body class="bg-canvas text-ink antialiased" x-data="appShell" @keydown.escape.window="closeOverlays">
+			<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-white">
+				Lewati ke konten utama
+			</a>
+
+			<div class="min-h-dvh lg:flex">
+				<!-- Desktop Fixed Sidebar (>= 1024px) -->
+				<aside class="nav-dark hidden lg:flex lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:w-64 lg:shrink-0 lg:flex-col bg-nav-bg text-nav-text border-r border-slate-800">
+					<div class="px-4 py-4 border-b border-slate-700/80 select-none" data-protect-brand="true">
+						<a href="/dasbor" aria-label="Toko Alat-Alat Listrik Cahaya Baru" class="block">
+							<div
+								role="img"
+								aria-label="Toko Alat-Alat Listrik Cahaya Baru"
+								class="brand-header-sidebar w-full"
+							></div>
+						</a>
+					</div>
+					<nav aria-label="Navigasi utama" class="p-3 space-y-1 flex-1">
+						for _, item := range PrimaryNav {
+							@navLink(item, activeNav, false)
+						}
+					</nav>
+				</aside>
+
+				<!-- Tablet Slide-Over Drawer (768px to 1023px) -->
+				<div
+					id="tablet-nav-drawer"
+					class="hidden md:block lg:hidden fixed inset-0 z-40"
+					x-show="drawerOpen"
+					style="display: none;"
+					role="dialog"
+					aria-modal="true"
+					aria-label="Menu navigasi"
+				>
+					<div class="fixed inset-0 bg-slate-950/60" @click="closeDrawer" aria-hidden="true"></div>
+					<div class="nav-dark relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-nav-bg text-nav-text shadow-xl">
+						<div class="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-700/80 select-none" data-protect-brand="true">
+							<a href="/dasbor" @click="closeDrawer" aria-label="Toko Alat-Alat Listrik Cahaya Baru" class="block flex-1 min-w-0">
+								<div
+									role="img"
+									aria-label="Toko Alat-Alat Listrik Cahaya Baru"
+									class="brand-header-sidebar w-full"
+								></div>
+							</a>
+							<button
+								id="tablet-drawer-close"
+								type="button"
+								class="inline-flex items-center justify-center shrink-0 min-w-11 min-h-11 rounded-md text-nav-text hover:bg-nav-hover active:bg-slate-700"
+								@click="closeDrawer"
+								aria-label="Tutup menu"
+							>
+								@components.IconX("w-5 h-5")
+							</button>
+						</div>
+						<nav aria-label="Navigasi tablet" class="p-3 space-y-1 flex-1">
+							for _, item := range PrimaryNav {
+								@navLink(item, activeNav, true)
+							}
+						</nav>
+					</div>
+				</div>
+
+				<!-- Workspace Column (Unified Sticky Header + Main Content) -->
+				<div class="flex-1 min-w-0 flex flex-col">
+					<header class="sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-3.5 sm:px-5 md:px-6 lg:px-8 bg-nav-bg text-nav-text border-b border-slate-800 lg:bg-surface lg:text-ink lg:border-border-subtle">
+						<!-- Left: Tablet Menu Trigger + Mobile/Tablet Brand (Toko Cahaya Baru + circular CB icon on right) -->
+						<div class="flex items-center gap-2.5 min-w-0">
+							<button
+								type="button"
+								class="hidden md:inline-flex lg:hidden items-center gap-2 min-h-11 px-3.5 rounded-md bg-nav-hover text-sm font-medium text-white hover:bg-slate-700 active:bg-slate-600"
+								@click="openDrawer"
+								:aria-expanded="drawerOpen"
+								aria-controls="tablet-nav-drawer"
+							>
+								@components.IconList("w-5 h-5 shrink-0")
+								<span>Menu</span>
+							</button>
+							<a
+								href="/dasbor"
+								class="lg:hidden inline-flex items-center gap-2 min-h-11 min-w-0 select-none"
+								data-protect-brand="true"
+							>
+								<span role="img" aria-hidden="true" class="brand-icon-circle w-7 h-7 shrink-0"></span>
+								<span class="text-xs sm:text-sm font-bold tracking-wide text-white whitespace-nowrap">TOKO CAHAYA BARU</span>
+							</a>
+						</div>
+
+						<!-- Right Corner: Profile Dropdown (Ganti Kata Sandi & Keluar) -->
+						<div class="relative shrink-0" @click.outside="closeProfile">
+							<button
+								id="profile-menu-trigger"
+								type="button"
+								class="inline-flex items-center gap-1.5 sm:gap-2 min-h-11 px-2.5 sm:px-3 rounded-md text-sm font-semibold text-white hover:bg-nav-hover active:bg-slate-700 lg:text-ink lg:border lg:border-border-subtle lg:bg-surface lg:hover:bg-surface-subtle lg:active:bg-slate-100"
+								@click="toggleProfile"
+								:aria-expanded="profileOpen"
+								aria-haspopup="menu"
+								aria-controls="profile-dropdown-menu"
+							>
+								@components.IconUserCircle("w-5 h-5 shrink-0")
+								<span class="whitespace-nowrap">Pemilik Toko</span>
+								@components.IconCaretDown("w-4 h-4 shrink-0")
+							</button>
+
+							<div
+								id="profile-dropdown-menu"
+								role="menu"
+								aria-labelledby="profile-menu-trigger"
+								x-show="profileOpen"
+								style="display: none;"
+								class="absolute right-0 mt-2 w-56 rounded-lg border border-border-subtle bg-surface text-ink shadow-xl py-1.5 z-50"
+							>
+								<div class="px-3.5 py-2 border-b border-border-subtle">
+									<p class="text-xs text-ink-muted">Masuk sebagai</p>
+									<p class="text-sm font-semibold text-ink">Pemilik Toko</p>
+								</div>
+								<div class="p-1.5 space-y-1">
+									<button
+										type="button"
+										role="menuitem"
+										class="w-full flex items-center gap-2.5 min-h-11 px-3 rounded-md text-sm font-medium text-ink hover:bg-surface-subtle active:bg-slate-200 text-left"
+										hx-get="/pengaturan/sandi"
+										hx-target="#modal-root"
+										hx-swap="innerHTML"
+										@click="closeProfile"
+									>
+										@components.IconKey("w-4 h-4 shrink-0 text-ink-muted")
+										<span>Ganti Kata Sandi</span>
+									</button>
+									<form method="POST" action="/logout">
+										<button
+											type="submit"
+											role="menuitem"
+											class="w-full flex items-center gap-2.5 min-h-11 px-3 rounded-md text-sm font-semibold text-status-out-text hover:bg-status-out-bg active:opacity-85 text-left"
+										>
+											@components.IconSignOut("w-4 h-4 shrink-0")
+											<span>Keluar</span>
+										</button>
+									</form>
+								</div>
+							</div>
+						</div>
+					</header>
+
+					<!-- Main Workspace (reserves space for mobile bottom nav + safe-area) -->
+					<main id="main-content" class="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-6">
+						<div class="max-w-7xl mx-auto px-3.5 py-4 sm:px-5 md:px-6 lg:px-8 lg:py-6">
+							{ children... }
+						</div>
+					</main>
+				</div>
+			</div>
+
+			<!-- Mobile Fixed Bottom Navigation Bar (< 768px): All 5 Primary Destinations -->
+			<nav
+				aria-label="Navigasi utama seluler"
+				class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border-subtle pb-[env(safe-area-inset-bottom)]"
+			>
+				<div class="grid grid-cols-5">
+					for _, item := range PrimaryNav {
+						@mobileBottomTab(item, activeNav)
+					}
+				</div>
+			</nav>
+
+			<!-- Toast Notification Region -->
+			<div
+				x-data="toastManager"
+				aria-live="polite"
+				aria-atomic="true"
+				class="fixed top-16 right-3 md:right-4 z-50 flex flex-col gap-2 w-[calc(100vw-1.5rem)] max-w-sm pointer-events-none"
+			>
+				<template x-for="toast in toasts" :key="toast.id">
+					<div
+						class="pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg"
+						:class="toastClass"
+						role="status"
+					>
+						<span x-text="toast.message"></span>
+						<button
+							type="button"
+							class="shrink-0 font-bold underline px-1"
+							@click="dismissCurrent"
+							aria-label="Tutup notifikasi"
+						>
+							Tutup
+						</button>
+					</div>
+				</template>
+			</div>
+
+			<!-- Dynamic HTMX Modal / Drawer Root -->
+			<div id="modal-root"></div>
+		</body>
+	</html>
+}
+
+templ mobileBottomTab(item NavItem, activeNav string) {
+	if item.Key == activeNav {
+		<a
+			href={ templ.SafeURL(item.Href) }
+			aria-current="page"
+			class="relative flex flex-col items-center justify-center gap-0.5 min-h-[60px] py-1.5 px-1 text-primary font-semibold border-t-2 border-primary active:bg-slate-100 text-center"
+		>
+			@navIcon(item.Key)
+			<span class="text-[10px] leading-[1.15]">{ item.MobileLabel }</span>
+		</a>
+	} else {
+		<a
+			href={ templ.SafeURL(item.Href) }
+			class="relative flex flex-col items-center justify-center gap-0.5 min-h-[60px] py-1.5 px-1 text-ink-muted font-medium border-t-2 border-transparent hover:text-ink active:bg-slate-100 text-center"
+		>
+			@navIcon(item.Key)
+			<span class="text-[10px] leading-[1.15]">{ item.MobileLabel }</span>
+		</a>
+	}
+}
+
+templ navIcon(key string) {
+	switch key {
+		case "dasbor":
+			@components.IconSquaresFour("w-5 h-5 shrink-0")
+		case "barang":
+			@components.IconPackage("w-5 h-5 shrink-0")
+		case "restock":
+			@components.IconShoppingCartSimple("w-5 h-5 shrink-0")
+		case "laporan":
+			@components.IconFileText("w-5 h-5 shrink-0")
+		case "master":
+			@components.IconFolders("w-5 h-5 shrink-0")
+	}
+}
+
+templ navLink(item NavItem, activeNav string, isDrawer bool) {
+	if item.Key == activeNav {
+		<a
+			href={ templ.SafeURL(item.Href) }
+			aria-current="page"
+			class="flex items-center gap-3 min-h-11 px-3.5 py-2.5 rounded-md bg-primary text-white text-sm font-semibold"
+			if isDrawer {
+				@click="closeDrawer"
+			}
+		>
+			@navIcon(item.Key)
+			<span>{ item.Label }</span>
+		</a>
+	} else {
+		<a
+			href={ templ.SafeURL(item.Href) }
+			class="flex items-center gap-3 min-h-11 px-3.5 py-2.5 rounded-md text-nav-text text-sm font-medium hover:bg-nav-hover hover:text-white active:bg-slate-700"
+			if isDrawer {
+				@click="closeDrawer"
+			}
+		>
+			@navIcon(item.Key)
+			<span>{ item.Label }</span>
+		</a>
+	}
+}

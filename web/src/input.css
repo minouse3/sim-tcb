@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@source "../../internal/ui";
+
+@theme {
+  --color-nav-bg: #162436;
+  --color-nav-hover: #21344D;
+  --color-nav-text: #F1F5F9;
+  --color-nav-muted: #CBD5E1;
+  --color-canvas: #F4F6F8;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+  --color-border-subtle: #E2E8F0;
+  --color-border-input: #64748B;
+  --color-primary: #1D4ED8;
+  --color-primary-hover: #1E40AF;
+  --color-focus-dark: #60A5FA;
+  --color-action-excel: #15803D;
+  --color-action-danger: #B91C1C;
+  --color-status-safe-text: #166534;
+  --color-status-safe-bg: #DCFCE7;
+  --color-status-safe-border: #15803D;
+  --color-status-low-text: #92400E;
+  --color-status-low-bg: #FEF3C7;
+  --color-status-low-border: #D97706;
+  --color-status-out-text: #991B1B;
+  --color-status-out-bg: #FEE2E2;
+  --color-status-out-border: #DC2626;
+  --color-banner-warn-text: #78350F;
+  --color-banner-warn-bg: #FFFBEB;
+  --color-status-draft-text: #334155;
+  --color-status-draft-bg: #E2E8F0;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .nav-dark :focus-visible {
+    outline: 2px solid var(--color-focus-dark);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-header-login {
+  background-image: url("/static/img/header-logo.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  aspect-ratio: 769 / 220;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.brand-header-sidebar {
+  background-image: url("/static/img/header-logo-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  aspect-ratio: 753 / 212;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.brand-icon-circle {
+  background-image: url("/static/img/icon-cb.png");
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
+  border-radius: 9999px;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.htmx-indicator {
+  display: none;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

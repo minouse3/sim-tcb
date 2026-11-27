@@ -50,25 +50,25 @@ Phase 6 (Hardening/UAT) : Member 4 leads responsive/WCAG AA/keyboard/UAT audit a
 ### Member 1: Platform, Docker, Database Schema, Auth & Dashboard
 
 #### Phase 1 (Blocker for Sync Gate A)
-- [ ] Initialize Go module (`go.mod`), `sqlc.yaml`, `.env.example`, and `.air.toml`.
-- [ ] Author multi-target `Dockerfile` (`dev` target with Go, `air`, `templ`, `sqlc`, Tailwind CLI; `prod` target on `alpine:3.21` with `tzdata` set to `Asia/Jakarta`).
-- [ ] Author Dokploy-compatible production `docker-compose.yml` (no `container_name`, `expose: ["8080"]`, internal-only `postgres:16-alpine`, named `pgdata` volume, healthchecks) and `docker-compose.dev.yml` (port `8080`, bind-mount, live reload). See [ARCHITECTURE.md](ARCHITECTURE.md#1-container-and-runtime-topology).
-- [ ] Create `internal/db/migrations/00001_init_schema.sql` matching [DATABASE.md](DATABASE.md#3-initial-sql-migration-blueprint) and embedded `goose` runner (`internal/db/migrate.go`).
-- [ ] Implement `internal/config/config.go` (`DATABASE_URL`, `INITIAL_OWNER_PASSWORD`, `SESSION_IDLE_HOURS`, `SESSION_LIFETIME_HOURS`, `COOKIE_SECURE`, `TRUST_PROXY`).
-- [ ] Implement `internal/auth/`:
+- [x] Initialize Go module (`go.mod`), `sqlc.yaml`, `.env.example`, and `.air.toml`.
+- [x] Author multi-target `Dockerfile` (`dev` target with Go, `air`, `templ`, `sqlc`, Tailwind CLI; `prod` target on `alpine:3.21` with `tzdata` set to `Asia/Jakarta`).
+- [x] Author Dokploy-compatible production `docker-compose.yml` (no `container_name`, `expose: ["8080"]`, internal-only `postgres:16-alpine`, named `pgdata` volume, healthchecks) and `docker-compose.dev.yml` (port `8080`, bind-mount, live reload). See [ARCHITECTURE.md](ARCHITECTURE.md#1-container-and-runtime-topology).
+- [x] Create `internal/db/migrations/00001_init_schema.sql` matching [DATABASE.md](DATABASE.md#3-initial-sql-migration-blueprint) and embedded `goose` runner (`internal/db/migrate.go`).
+- [x] Implement `internal/config/config.go` (`DATABASE_URL`, `INITIAL_OWNER_PASSWORD`, `SESSION_IDLE_HOURS`, `SESSION_LIFETIME_HOURS`, `COOKIE_SECURE`, `TRUST_PROXY`).
+- [x] Implement `internal/auth/`:
   - `password.go`: `argon2id` PHC hashing (`64MB`, `3` iterations, `2` parallelism, `16B` salt, `32B` key) and constant-time verification.
   - `session.go`: `alexedwards/scs/v2` with `pgxstore` and cookie flags (`HttpOnly`, `SameSite=Lax`, configurable `Secure`).
   - `middleware.go`: `RequireAuth` (full redirect + `HX-Redirect`), CSRF origin protection, `chi` `RealIP` (when `TRUST_PROXY=true`), and `go-chi/httprate` on `POST /login` (5 attempts per 15 min per IP).
-- [ ] Implement `EnsureOwnerAccount` first-boot seeding, `--reset-password` CLI flag, and optional idempotent electrical sample dataset (`--seed`) per [DATABASE.md](DATABASE.md#6-seed-data-plan-optional-devdemo-fixture).
-- [ ] Vendor local `htmx.min.js` and `alpine.min.js` in `web/static/js/`, configure `web/src/input.css` with WCAG AA tokens, `cursor: pointer` base layer, and `:focus-visible` outlines from [DESIGN.md](DESIGN.md#2-color-system-wcag-aa-verified).
-- [ ] Build `internal/ui/layout/` (HTML shell, fixed desktop sidebar, mobile slide-over drawer with `Escape` close, toast container), Screen 1 (`/login`), Screen 8 (`/pengaturan/sandi` modal), `/logout`, and `/healthz`.
+- [x] Implement `EnsureOwnerAccount` first-boot seeding, `--reset-password` CLI flag, and optional idempotent electrical sample dataset (`--seed`) per [DATABASE.md](DATABASE.md#6-seed-data-plan-optional-devdemo-fixture).
+- [x] Vendor local `htmx.min.js` and `alpine.min.js` in `web/static/js/`, configure `web/src/input.css` with WCAG AA tokens, `cursor: pointer` base layer, and `:focus-visible` outlines from [DESIGN.md](DESIGN.md#2-color-system-wcag-aa-verified).
+- [x] Build `internal/ui/layout/` (HTML shell, fixed desktop sidebar, mobile slide-over drawer with `Escape` close, toast container), Screen 1 (`/login`), Screen 8 (`/pengaturan/sandi` modal), `/logout`, and `/healthz`.
 
 #### Phases 2 to 6 (`UC-02` & Hardening)
-- [ ] Write `internal/db/queries/dashboard.sql` and implement `internal/service/dashboard_service.go` (live KPI counts, latest `diperbarui_pada`, top 10 priority critical items sorted by urgency).
-- [ ] Build `internal/handler/dashboard_handler.go` and Screen 2 (`/dasbor`) using Member 4's KPI and DSS Alert Banner components, with inline `Ubah Stok` linking to Member 2's Quick Update modal.
-- [ ] Maintain `internal/handler/router.go` and security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`).
-- [ ] Write unit and HTTP tests for `argon2id`, session lifecycle, rate-limit `429` response, CSRF rejection, password change persistence, and dashboard KPI accuracy.
-- [ ] Verify production `docker compose build` + startup and test `pg_dump` / `psql` backup-restore cycle in Phase 6.
+- [x] Write `internal/db/queries/dashboard.sql` and implement `internal/service/dashboard_service.go` (live KPI counts, latest `diperbarui_pada`, top 10 priority critical items sorted by urgency).
+- [x] Build `internal/handler/dashboard_handler.go` and Screen 2 (`/dasbor`) using Member 4's KPI and DSS Alert Banner components, with inline `Ubah Stok` linking to Member 2's Quick Update modal.
+- [x] Maintain `internal/handler/router.go` and security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`).
+- [x] Write unit and HTTP tests for `argon2id`, session lifecycle, rate-limit `429` response, CSRF rejection, password change persistence, and dashboard KPI accuracy.
+- [x] Verify production `docker compose build` + startup and test `pg_dump` / `psql` backup-restore cycle in Phase 6.
 
 ---
 

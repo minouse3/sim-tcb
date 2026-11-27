@@ -37,7 +37,7 @@ A web-based Management Information System (MIS) and Decision Support System (DSS
 | Runtime & Backend | Go (1.23+), `go-chi/chi/v5` | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#2-go-application-layout) |
 | Containers | Docker & Docker Compose (`app` + `db`) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#1-container-and-runtime-topology) |
 | Database | PostgreSQL 16 (`postgres:16-alpine`), `pgx/v5`, `sqlc`, `goose` | [docs/DATABASE.md](docs/DATABASE.md) |
-| UI Rendering | `templ`, HTMX, Alpine.js, Tailwind CSS | [docs/DESIGN.md](docs/DESIGN.md) |
+| UI Rendering | `templ`, HTMX, Alpine.js, Tailwind CSS, Phosphor Icons (MIT) | [docs/DESIGN.md](docs/DESIGN.md) |
 | Auth & Sessions | Password-only login, `argon2id`, `alexedwards/scs/v2` (`pgxstore`), `httprate` | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#3-authentication-and-security-architecture) |
 | Exports | `maroto/v2` (PDF), `excelize/v2` (Excel `.xlsx`) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-export-pipelines) |
 
