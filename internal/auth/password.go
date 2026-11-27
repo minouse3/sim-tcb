@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	ErrPasswordTooShort = errors.New("kata sandi minimal 8 karakter")
+	ErrPasswordTooShort = errors.New("Kata sandi minimal 8 karakter.")
 	ErrInvalidHash      = errors.New("invalid password hash format")
 )
 

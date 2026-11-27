@@ -13,9 +13,9 @@ import (
 )
 
 var (
-	ErrInvalidCredentials = errors.New("kata sandi salah")
-	ErrPasswordMismatch   = errors.New("konfirmasi kata sandi baru tidak cocok")
-	ErrEmptyPassword      = errors.New("kata sandi wajib diisi")
+	ErrInvalidCredentials = errors.New("Kata sandi salah.")
+	ErrPasswordMismatch   = errors.New("Konfirmasi kata sandi baru tidak cocok.")
+	ErrEmptyPassword      = errors.New("Kata sandi wajib diisi.")
 )
 
 type AuthService struct {
@@ -70,7 +70,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, ownerID int32, current
 		return fmt.Errorf("verify current password: %w", err)
 	}
 	if !ok {
-		return errors.New("kata sandi saat ini tidak sesuai")
+		return errors.New("Kata sandi saat ini tidak sesuai.")
 	}
 
 	newHash, err := auth.HashPassword(newPassword)
