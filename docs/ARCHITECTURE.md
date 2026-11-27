@@ -105,7 +105,7 @@ sim-tcb/
 │   │   └── response.go              # HTMX helpers (HX-Trigger toast, HX-Redirect, error rendering)
 │   └── ui/
 │       ├── layout/                  # Base HTML shell, sidebar, mobile drawer, toast container
-│       ├── components/              # Reusable badges, KPI cards, modals, empty/error states
+│       ├── components/              # Reusable Phosphor icons (icons.templ), badges, KPI cards, modals, states
 │       └── pages/                   # templ pages for all 8 screens (see DESIGN.md)
 ├── web/
 │   ├── src/input.css                # Tailwind CSS source + base focus/cursor accessibility rules
@@ -272,4 +272,4 @@ All multi-step database writes execute inside `pgxpool.BeginTx` with `defer tx.R
 
 - **Structured Logging:** Standard library `log/slog` writing JSON logs to stdout (request method, path, status, latency, error details without sensitive fields).
 - **Graceful Shutdown:** Handles `SIGINT`/`SIGTERM`, drains active HTTP requests (10s timeout), and closes `pgxpool` cleanly.
-- **User-Facing Errors:** Domain errors map to clear Bahasa Indonesia messages rendered inline on forms or via HTMX toast notifications (`HX-Trigger: {"showToast": ...}`), never exposing raw SQL or Go stack traces to the browser.
+- **User-Facing Errors & CRUD Notifications:** Domain errors map to clear Bahasa Indonesia messages rendered inline on forms (with HTMX `htmx:beforeSwap` configured to swap `422`/`400` validation responses) or via popup toast notifications (`HX-Trigger-After-Settle: {"showToast": ...}` via `handler.TriggerSuccess` / `handler.TriggerError`), never exposing raw SQL or Go stack traces to the browser. All mutating actions (password change, item/category/supplier CRUD, Quick Update, restock plan creation/receiving) emit a success or error toast popup.

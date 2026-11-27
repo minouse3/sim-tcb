@@ -82,20 +82,27 @@ Color is always paired with explicit text labels (never color alone).
 ## 4. Layout Shell and Responsive Behavior
 
 ### 4.1 Three Explicit Breakpoint States
-1. **Desktop (`>= 1024px`):** Fixed left sidebar (`240px` wide) + fluid workspace (`max-width: 1280px`, `24px` padding). Full multi-column tables and 4-column KPI strip.
-2. **Tablet (`640px` to `1023px`):** Collapsible sidebar drawer triggered by a labeled `Menu` button in the compact top bar (`56px` height). KPI cards reflow into a `2x2` grid; search and filter controls wrap into 2 rows.
-3. **Mobile (`< 640px`):** Compact sticky top bar (`Menu` button + Store name + page title), slide-over navigation drawer (closes on `Escape` or backdrop click, returns focus to trigger), 2-column compact KPI grid, and responsive **stacked item cards** replacing wide tables on Stock and Restock pages so zero horizontal page overflow occurs.
+1. **Desktop (`>= 1024px`, `lg+`):** Fixed sticky viewport-height left navigation sidebar (`256px` wide, `h-dvh`) with transparent white-inverted store header (`header-logo-white.png`) blending directly onto `#162436` + sticky workspace top header (`56px`) carrying the right-corner **Profile dropdown** (`Pemilik Toko`: `Ganti Kata Sandi`, `Keluar`) + fluid workspace (`max-width: 1280px`, `24px` padding). Full multi-column tables and 4-column KPI strip.
+2. **Tablet (`768px` to `1023px`, `md` to `lg`):** Compact sticky top bar (`56px`) with labeled `Menu` slide-over drawer trigger + circular CB icon on the left of `TOKO CAHAYA BARU`, and the **Profile dropdown** on the far right. KPI cards reflow into a `2x2` grid while tables remain structured with full columns.
+3. **Mobile (`< 768px`, `< md`):** Compact sticky top bar (`56px`, crisp `28x28px` circular CB icon on the left of `TOKO CAHAYA BARU`, and **Profile dropdown** on the far right), **fixed 5-slot bottom navigation bar** (`Dasbor`, `Stok`, `Restock`, `Laporan`, and `Kategori & Pemasok`) with reserved bottom safe-area scroll padding (`env(safe-area-inset-bottom)`), compact `2x2` KPI grid, and scannable stacked item cards with right-aligned 44px action buttons and zero horizontal page overflow. Modals anchor as scrollable bottom sheets on mobile so the on-screen keyboard never obscures focused inputs.
 
-### 4.2 Sidebar Navigation Structure (5 Destinations)
-Every sidebar link points to a live destination from [ARCHITECTURE.md](ARCHITECTURE.md#4-http-and-htmx-route-contracts):
+### 4.2 Brand Header, Iconography, and Navigation Structure (5 Destinations)
+- **Official Logo & Favicon Usage:**
+  - `/login`: Official store header (`web/static/img/header-logo.png`, `769x220`) rendered via protected CSS background (`role="img"`, `pointer-events: none`, context-menu and drag disabled so it cannot be right-click downloaded or opened in a new tab).
+  - Desktop sidebar & tablet drawer: Transparent white-inverted store header (`web/static/img/header-logo-white.png`, `753x212`) blending directly onto `#162436`.
+  - Mobile/tablet top bar: Circular CB icon (`web/static/img/icon-cb.png`, `256x256` source rendered crisply at `28x28px`) on the left of `TOKO CAHAYA BARU`.
+  - Browser tabs: Circular CB favicon (`web/static/img/favicon.ico`, `favicon.png`).
+- **Iconography (Phosphor Icons, MIT License):** Functional inline SVGs (Regular weight) live in `internal/ui/components/icons.templ` with zero external CDN or icon-font dependencies. Icons are always paired with clear text labels and carry `aria-hidden="true"` (icon-only close buttons carry `aria-label`). Standard sizes: `20px` (`w-5 h-5`) for navigation/alerts and `16px` (`w-4 h-4`) for action buttons.
 
-1. `Dasbor Ringkasan` (`/dasbor`)
-2. `Data Stok Barang` (`/barang`)
-3. `Rekomendasi Restock` (`/restock`)
-4. `Laporan Stok` (`/laporan`)
-5. `Kategori & Pemasok` (`/master`)
+Every navigation link points to a live destination from [ARCHITECTURE.md](ARCHITECTURE.md#4-http-and-htmx-route-contracts):
 
-**Sidebar Footer:** Displays active role (`Pemilik Toko`), a button for `Ubah Kata Sandi`, and a `Keluar` (`POST /logout`) button. Active navigation items use `#1D4ED8` fill, bold text, and `aria-current="page"`.
+1. `Dasbor Ringkasan` (`/dasbor`, Phosphor `squares-four`)
+2. `Data Stok Barang` (`/barang`, Phosphor `package`)
+3. `Rekomendasi Restock` (`/restock`, Phosphor `shopping-cart-simple`)
+4. `Laporan Stok` (`/laporan`, Phosphor `file-text`)
+5. `Kategori & Pemasok` (`/master`, Phosphor `folders`)
+
+**Header Profile Dropdown (Top-Right on All Viewports):** Displays `Pemilik Toko` (`user-circle` + `caret-down`) and opens a menu containing `Ganti Kata Sandi` (`key`, opens `/pengaturan/sandi` modal) and `Keluar` (`sign-out`, `POST /logout`). Closes on outside click or `Escape`. Active navigation items use `#1D4ED8` fill on sidebar/drawer or top indicator + bold text on mobile bottom nav, with `aria-current="page"`.
 
 ### 4.3 Radius and Elevation Discipline
 - **Border Radius:** `8px` for cards/modals, `6px` for buttons and form inputs, `4px` for status badges. No pill-shaped inputs or cards.
@@ -112,7 +119,8 @@ Every sidebar link points to a live destination from [ARCHITECTURE.md](ARCHITECT
 | **Multi-Attribute Search Bar** | Full-width text input with placeholder `Cari nama barang, merek, watt, ukuran kabel...` wired to HTMX (`hx-get="/barang"`, `hx-trigger="input changed delay:250ms, search"`), paired with Category select, Status select, and Sort select. |
 | **Quick Update Modal** | Triggered by `Ubah Stok` on any item row. Shows item name + specs + current stock, numeric `Stok Terkini` input (with `-` / `+` 44px step buttons), `Jenis Pembaruan` select (`Pengecekan Fisik`, `Penerimaan Restock`, `Koreksi Manual`), optional `Harga Beli Terbaru (Rp)` input, and `Simpan` / `Batal` buttons. |
 | **Stock & Price History Drawer** | Slide-over panel showing chronological rows from `riwayat_pembaruan_stok`: date/time (WIB), update type badge, `stok_sebelum -> stok_sesudah`, and recorded `harga_beli_terbaru`. |
-| **Toast Notification** | Top-right accessible `aria-live="polite"` banner for save/update/error confirmations; auto-dismisses after 4 seconds with manual close button. |
+| **Toast Notification** | Top-right accessible `aria-live="polite"` popup (`#toast-root`) rendered via `HX-Trigger-After-Settle` (`handler.TriggerSuccess` / `handler.TriggerError`) or `[data-flash-toast]` on redirect; displays Phosphor `check-circle` (success) or `warning` (error), title, message, and `Tutup` button; auto-dismisses after 4.5s. Required after password changes, sign-out, and every CRUD action (create/update/deactivate item, Quick Update, category/supplier CRUD, restock plan create/receive). |
+| **Confirmation Dialog** | Accessible modal (`role="dialog"`, Escape/backdrop/`Batal` to cancel, bottom-sheet on mobile) required before destructive or account-sensitive actions (`Keluar`, `Ganti Kata Sandi`, item/category/supplier deactivation, draft deletion). Never use browser `window.confirm()`. |
 | **Empty, Loading & Error States** | Every table and drawer defines all 3 states: explicit empty message with direct next action (e.g., `Belum ada data barang.` + `Tambah Barang`), HTMX `hx-indicator` loading text (`Memuat data...`), and clear error banner with retry action. |
 
 ---
@@ -164,8 +172,8 @@ Every sidebar link points to a live destination from [ARCHITECTURE.md](ARCHITECT
 - `Kategori` tab: `+ Tambah Kategori` button; table with Nama Kategori, Deskripsi, Jumlah Barang Aktif, Aksi (`Edit`, `Nonaktifkan`).
 - `Pemasok` tab: `+ Tambah Pemasok` button; filter by `Jenis Jalur`; table with Nama Pemasok, Jenis Jalur badge, Kontak, Alamat / Tautan, Aksi (`Edit`, `Nonaktifkan`).
 
-### Screen 8: Ubah Kata Sandi (`/pengaturan/sandi` Modal)
-- Triggered from sidebar footer.
+### Screen 8: Ganti Kata Sandi (`/pengaturan/sandi` Modal)
+- Triggered from the top-right header profile dropdown.
 - Fields: `Kata Sandi Saat Ini`, `Kata Sandi Baru` (minimum 8 characters), `Konfirmasi Kata Sandi Baru`.
 - Buttons: `Batal`, `Simpan Kata Sandi`.
 

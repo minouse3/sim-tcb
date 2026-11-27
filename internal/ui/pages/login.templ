@@ -1,0 +1,71 @@
+package pages
+
+import (
+	"sim-tcb/internal/ui/components"
+	"sim-tcb/internal/ui/layout"
+)
+
+templ LoginPage(errMsg string, flashMsg string) {
+	@layout.AuthShell("Masuk") {
+		if flashMsg != "" {
+			<div data-flash-toast="true" data-kind="success" data-title="Berhasil" data-message={ flashMsg }></div>
+		}
+		<section class="w-full max-w-md rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 shadow-sm">
+			<header class="mb-6 pb-5 border-b border-border-subtle select-none" data-protect-brand="true">
+				<h1 class="sr-only">Toko Alat-Alat Listrik Cahaya Baru - Masuk</h1>
+				<div
+					role="img"
+					aria-label="Toko Alat-Alat Listrik Cahaya Baru"
+					class="brand-header-login w-full"
+				></div>
+			</header>
+
+			if errMsg != "" {
+				<div role="alert" class="mb-4 flex items-start gap-2.5 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">
+					@components.IconWarning("w-5 h-5 shrink-0 mt-0.5")
+					<span>{ errMsg }</span>
+				</div>
+			}
+
+			<form method="POST" action="/login" class="space-y-4">
+				<div x-data="passwordToggle">
+					<label for="password" class="block text-sm font-semibold text-ink mb-1.5">
+						Kata Sandi
+					</label>
+					<div class="flex gap-2">
+						<input
+							id="password"
+							name="password"
+							:type="inputType"
+							type="password"
+							required
+							autofocus
+							autocomplete="current-password"
+							class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3.5 py-2 text-base text-ink placeholder:text-ink-muted"
+						/>
+						<button
+							type="button"
+							@click="toggle"
+							class="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 rounded-md border border-border-input bg-surface-subtle text-sm font-medium text-ink hover:bg-slate-200"
+						>
+							<span x-show="isHidden">
+								@components.IconEye("w-4 h-4 shrink-0")
+							</span>
+							<span x-show="visible" style="display: none;">
+								@components.IconEyeSlash("w-4 h-4 shrink-0")
+							</span>
+							<span x-text="buttonLabel">Tampilkan</span>
+						</button>
+					</div>
+				</div>
+
+				<button
+					type="submit"
+					class="w-full min-h-11 rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-white hover:bg-primary-hover"
+				>
+					Masuk
+				</button>
+			</form>
+		</section>
+	}
+}
