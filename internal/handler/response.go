@@ -21,9 +21,14 @@ func Render(w http.ResponseWriter, r *http.Request, status int, component templ.
 }
 
 func TriggerToast(w http.ResponseWriter, kind, message string, closeModal bool) {
+	title := "Berhasil"
+	if kind == "error" {
+		title = "Gagal"
+	}
 	payload := map[string]any{
 		"showToast": map[string]string{
 			"kind":    kind,
+			"title":   title,
 			"message": message,
 		},
 	}
@@ -34,5 +39,13 @@ func TriggerToast(w http.ResponseWriter, kind, message string, closeModal bool) 
 	if err != nil {
 		return
 	}
-	w.Header().Set("HX-Trigger", string(raw))
+	w.Header().Set("HX-Trigger-After-Settle", string(raw))
+}
+
+func TriggerSuccess(w http.ResponseWriter, message string, closeModal bool) {
+	TriggerToast(w, "success", message, closeModal)
+}
+
+func TriggerError(w http.ResponseWriter, message string) {
+	TriggerToast(w, "error", message, false)
 }

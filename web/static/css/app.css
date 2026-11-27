@@ -59,6 +59,7 @@
     --color-primary: #1D4ED8;
     --color-primary-hover: #1E40AF;
     --color-focus-dark: #60A5FA;
+    --color-action-danger: #B91C1C;
     --color-status-safe-text: #166534;
     --color-status-safe-bg: #DCFCE7;
     --color-status-safe-border: #15803D;
@@ -271,6 +272,9 @@
   .top-0 {
     top: calc(var(--spacing) * 0);
   }
+  .top-4 {
+    top: calc(var(--spacing) * 4);
+  }
   .top-16 {
     top: calc(var(--spacing) * 16);
   }
@@ -322,11 +326,17 @@
   .mt-0\.5 {
     margin-top: calc(var(--spacing) * 0.5);
   }
+  .mt-1 {
+    margin-top: calc(var(--spacing) * 1);
+  }
   .mt-1\.5 {
     margin-top: calc(var(--spacing) * 1.5);
   }
   .mt-2 {
     margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-5 {
+    margin-top: calc(var(--spacing) * 5);
   }
   .mb-1\.5 {
     margin-bottom: calc(var(--spacing) * 1.5);
@@ -376,6 +386,9 @@
   .h-7 {
     height: calc(var(--spacing) * 7);
   }
+  .h-10 {
+    height: calc(var(--spacing) * 10);
+  }
   .h-14 {
     height: calc(var(--spacing) * 14);
   }
@@ -387,6 +400,9 @@
   }
   .max-h-\[90dvh\] {
     max-height: 90dvh;
+  }
+  .min-h-8 {
+    min-height: calc(var(--spacing) * 8);
   }
   .min-h-10 {
     min-height: calc(var(--spacing) * 10);
@@ -411,6 +427,9 @@
   }
   .w-7 {
     width: calc(var(--spacing) * 7);
+  }
+  .w-10 {
+    width: calc(var(--spacing) * 10);
   }
   .w-56 {
     width: calc(var(--spacing) * 56);
@@ -474,6 +493,9 @@
   }
   .flex-col {
     flex-direction: column;
+  }
+  .flex-col-reverse {
+    flex-direction: column-reverse;
   }
   .flex-wrap {
     flex-wrap: wrap;
@@ -610,6 +632,10 @@
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
   }
+  .border-l-4 {
+    border-left-style: var(--tw-border-style);
+    border-left-width: 4px;
+  }
   .border-border-input {
     border-color: var(--color-border-input);
   }
@@ -646,6 +672,12 @@
       border-color: color-mix(in oklab, var(--color-status-out-border) 40%, transparent);
     }
   }
+  .border-status-out-border\/50 {
+    border-color: color-mix(in srgb, #DC2626 50%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-status-out-border) 50%, transparent);
+    }
+  }
   .border-status-safe-border {
     border-color: var(--color-status-safe-border);
   }
@@ -653,6 +685,12 @@
     border-color: color-mix(in srgb, #15803D 40%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--color-status-safe-border) 40%, transparent);
+    }
+  }
+  .border-status-safe-border\/50 {
+    border-color: color-mix(in srgb, #15803D 50%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-status-safe-border) 50%, transparent);
     }
   }
   .border-transparent {
@@ -666,6 +704,15 @@
   }
   .border-t-status-safe-border {
     border-top-color: var(--color-status-safe-border);
+  }
+  .border-l-status-out-border {
+    border-left-color: var(--color-status-out-border);
+  }
+  .border-l-status-safe-border {
+    border-left-color: var(--color-status-safe-border);
+  }
+  .bg-action-danger {
+    background-color: var(--color-action-danger);
   }
   .bg-banner-warn-bg {
     background-color: var(--color-banner-warn-bg);
@@ -1020,6 +1067,20 @@
       }
     }
   }
+  .hover\:opacity-80 {
+    &:hover {
+      @media (hover: hover) {
+        opacity: 80%;
+      }
+    }
+  }
+  .hover\:opacity-95 {
+    &:hover {
+      @media (hover: hover) {
+        opacity: 95%;
+      }
+    }
+  }
   .focus\:not-sr-only {
     &:focus {
       position: static;
@@ -1112,9 +1173,24 @@
       opacity: 90%;
     }
   }
+  .sm\:right-4 {
+    @media (width >= 40rem) {
+      right: calc(var(--spacing) * 4);
+    }
+  }
+  .sm\:w-auto {
+    @media (width >= 40rem) {
+      width: auto;
+    }
+  }
   .sm\:max-w-md {
     @media (width >= 40rem) {
       max-width: var(--container-md);
+    }
+  }
+  .sm\:max-w-sm {
+    @media (width >= 40rem) {
+      max-width: var(--container-sm);
     }
   }
   .sm\:flex-row {
@@ -1135,6 +1211,11 @@
   .sm\:justify-between {
     @media (width >= 40rem) {
       justify-content: space-between;
+    }
+  }
+  .sm\:justify-end {
+    @media (width >= 40rem) {
+      justify-content: flex-end;
     }
   }
   .sm\:gap-2 {

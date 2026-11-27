@@ -29,16 +29,20 @@ func (h *AuthHandler) ShowLogin(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/dasbor", http.StatusSeeOther)
 		return
 	}
-	Render(w, r, http.StatusOK, pages.LoginPage(""))
+	flashMsg := ""
+	if r.URL.Query().Get("status") == "logout" {
+		flashMsg = "Anda berhasil keluar dari sistem."
+	}
+	Render(w, r, http.StatusOK, pages.LoginPage("", flashMsg))
 }
 
 func (h *AuthHandler) LoginRateLimited(w http.ResponseWriter, r *http.Request) {
-	Render(w, r, http.StatusTooManyRequests, pages.LoginPage(auth.RateLimitMessage))
+	Render(w, r, http.StatusTooManyRequests, pages.LoginPage(auth.RateLimitMessage, ""))
 }
 
 func (h *AuthHandler) SubmitLogin(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		Render(w, r, http.StatusBadRequest, pages.LoginPage("Permintaan tidak valid."))
+		Render(w, r, http.StatusBadRequest, pages.LoginPage("Permintaan tidak valid.", ""))
 		return
 	}
 
@@ -46,17 +50,17 @@ func (h *AuthHandler) SubmitLogin(w http.ResponseWriter, r *http.Request) {
 	owner, err := h.authService.Authenticate(r.Context(), password)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidCredentials) || errors.Is(err, service.ErrEmptyPassword) {
-			Render(w, r, http.StatusUnauthorized, pages.LoginPage("Kata sandi salah."))
+			Render(w, r, http.StatusUnauthorized, pages.LoginPage("Kata sandi salah.", ""))
 			return
 		}
 		slog.Error("authenticate failed", "error", err)
-		Render(w, r, http.StatusInternalServerError, pages.LoginPage("Terjadi kesalahan sistem. Coba lagi."))
+		Render(w, r, http.StatusInternalServerError, pages.LoginPage("Terjadi kesalahan sistem. Coba lagi.", ""))
 		return
 	}
 
 	if err := h.sessions.RenewToken(r.Context()); err != nil {
 		slog.Error("renew session token failed", "error", err)
-		Render(w, r, http.StatusInternalServerError, pages.LoginPage("Terjadi kesalahan sesi. Coba lagi."))
+		Render(w, r, http.StatusInternalServerError, pages.LoginPage("Terjadi kesalahan sesi. Coba lagi.", ""))
 		return
 	}
 
@@ -68,7 +72,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	if err := h.sessions.Destroy(r.Context()); err != nil {
 		slog.Error("destroy session failed", "error", err)
 	}
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	http.Redirect(w, r, "/login?status=logout", http.StatusSeeOther)
 }
 
 func (h *AuthHandler) ShowChangePassword(w http.ResponseWriter, r *http.Request) {

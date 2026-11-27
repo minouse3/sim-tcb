@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../../internal/ui";
+@source "../static/js/app.js";
 
 @theme {
   --color-nav-bg: #162436;

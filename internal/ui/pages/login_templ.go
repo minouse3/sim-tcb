@@ -13,7 +13,7 @@ import (
 	"sim-tcb/internal/ui/layout"
 )
 
-func LoginPage(errMsg string) templ.Component {
+func LoginPage(errMsg string, flashMsg string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -46,12 +46,31 @@ func LoginPage(errMsg string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"w-full max-w-md rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 shadow-sm\"><header class=\"mb-6 pb-5 border-b border-border-subtle select-none\" data-protect-brand=\"true\"><h1 class=\"sr-only\">Toko Alat-Alat Listrik Cahaya Baru - Masuk</h1><div role=\"img\" aria-label=\"Toko Alat-Alat Listrik Cahaya Baru\" class=\"brand-header-login w-full\"></div></header>")
+			if flashMsg != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div data-flash-toast=\"true\" data-kind=\"success\" data-title=\"Berhasil\" data-message=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var3 string
+				templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(flashMsg)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/pages/login.templ`, Line: 11, Col: 97}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"></div>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " <section class=\"w-full max-w-md rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 shadow-sm\"><header class=\"mb-6 pb-5 border-b border-border-subtle select-none\" data-protect-brand=\"true\"><h1 class=\"sr-only\">Toko Alat-Alat Listrik Cahaya Baru - Masuk</h1><div role=\"img\" aria-label=\"Toko Alat-Alat Listrik Cahaya Baru\" class=\"brand-header-login w-full\"></div></header>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if errMsg != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div role=\"alert\" class=\"mb-4 flex items-start gap-2.5 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div role=\"alert\" class=\"mb-4 flex items-start gap-2.5 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -59,25 +78,25 @@ func LoginPage(errMsg string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<span>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var3 string
-				templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
+				var templ_7745c5c3_Var4 string
+				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/pages/login.templ`, Line: 23, Col: 19}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/pages/login.templ`, Line: 26, Col: 19}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</span></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</span></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<form method=\"POST\" action=\"/login\" class=\"space-y-4\"><div x-data=\"passwordToggle\"><label for=\"password\" class=\"block text-sm font-semibold text-ink mb-1.5\">Kata Sandi</label><div class=\"flex gap-2\"><input id=\"password\" name=\"password\" :type=\"inputType\" type=\"password\" required autofocus autocomplete=\"current-password\" class=\"w-full min-h-11 rounded-md border border-border-input bg-surface px-3.5 py-2 text-base text-ink placeholder:text-ink-muted\"> <button type=\"button\" @click=\"toggle\" class=\"shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 rounded-md border border-border-input bg-surface-subtle text-sm font-medium text-ink hover:bg-slate-200\"><span x-show=\"isHidden\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<form method=\"POST\" action=\"/login\" class=\"space-y-4\"><div x-data=\"passwordToggle\"><label for=\"password\" class=\"block text-sm font-semibold text-ink mb-1.5\">Kata Sandi</label><div class=\"flex gap-2\"><input id=\"password\" name=\"password\" :type=\"inputType\" type=\"password\" required autofocus autocomplete=\"current-password\" class=\"w-full min-h-11 rounded-md border border-border-input bg-surface px-3.5 py-2 text-base text-ink placeholder:text-ink-muted\"> <button type=\"button\" @click=\"toggle\" class=\"shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 rounded-md border border-border-input bg-surface-subtle text-sm font-medium text-ink hover:bg-slate-200\"><span x-show=\"isHidden\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -85,7 +104,7 @@ func LoginPage(errMsg string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</span> <span x-show=\"visible\" style=\"display: none;\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span> <span x-show=\"visible\" style=\"display: none;\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -93,7 +112,7 @@ func LoginPage(errMsg string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span> <span x-text=\"buttonLabel\">Tampilkan</span></button></div></div><button type=\"submit\" class=\"w-full min-h-11 rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-white hover:bg-primary-hover\">Masuk</button></form></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span> <span x-text=\"buttonLabel\">Tampilkan</span></button></div></div><button type=\"submit\" class=\"w-full min-h-11 rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-white hover:bg-primary-hover\">Masuk</button></form></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

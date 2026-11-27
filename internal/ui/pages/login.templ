@@ -5,8 +5,11 @@ import (
 	"sim-tcb/internal/ui/layout"
 )
 
-templ LoginPage(errMsg string) {
+templ LoginPage(errMsg string, flashMsg string) {
 	@layout.AuthShell("Masuk") {
+		if flashMsg != "" {
+			<div data-flash-toast="true" data-kind="success" data-title="Berhasil" data-message={ flashMsg }></div>
+		}
 		<section class="w-full max-w-md rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 shadow-sm">
 			<header class="mb-6 pb-5 border-b border-border-subtle select-none" data-protect-brand="true">
 				<h1 class="sr-only">Toko Alat-Alat Listrik Cahaya Baru - Masuk</h1>
