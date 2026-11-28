@@ -44,13 +44,6 @@ func NewItemHandler(items inventoryService, sessions *scs.SessionManager) *ItemH
 	return &ItemHandler{service: items, sessions: sessions}
 }
 
-func inventoryNoStore(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		next.ServeHTTP(w, r)
-	})
-}
-
 func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Vary", "HX-Request, HX-Target, HX-History-Restore-Request")
 	filter := itemFilter(r.URL.Query())

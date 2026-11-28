@@ -85,6 +85,7 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 
 		sr.Group(func(pr chi.Router) {
 			pr.Use(auth.RequireAuth(sessions))
+			pr.Use(noStore)
 
 			pr.Post("/logout", authHandler.Logout)
 			pr.Get("/pengaturan/sandi", authHandler.ShowChangePassword)
@@ -93,7 +94,6 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 			pr.Get("/dasbor", dashboardHandler.Show)
 
 			pr.Group(func(inventory chi.Router) {
-				inventory.Use(inventoryNoStore)
 				inventory.Get("/barang", itemHandler.List)
 				inventory.Get("/barang/tambah", itemHandler.ShowForm)
 				inventory.Post("/barang", itemHandler.Save)
@@ -111,7 +111,6 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 			restockHandler.RegisterRoutes(pr)
 
 			pr.Group(func(reports chi.Router) {
-				reports.Use(inventoryNoStore)
 				reports.Get("/laporan", reportHandler.Index)
 				reports.Get("/laporan/stok/pdf", reportHandler.StockPDF)
 				reports.Get("/laporan/stok/excel", reportHandler.StockExcel)

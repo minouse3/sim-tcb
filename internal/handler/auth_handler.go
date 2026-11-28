@@ -40,13 +40,23 @@ func (h *AuthHandler) LoginRateLimited(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, http.StatusTooManyRequests, pages.LoginPage(auth.RateLimitMessage, ""))
 }
 
+const (
+	maxAuthFormBytes     = 8 << 10
+	maxAuthPasswordBytes = 1024
+)
+
 func (h *AuthHandler) SubmitLogin(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxAuthFormBytes)
 	if err := r.ParseForm(); err != nil {
 		Render(w, r, http.StatusBadRequest, pages.LoginPage("Permintaan tidak valid.", ""))
 		return
 	}
 
 	password := r.FormValue("password")
+	if len(password) > maxAuthPasswordBytes {
+		Render(w, r, http.StatusUnauthorized, pages.LoginPage("Kata sandi salah.", ""))
+		return
+	}
 	owner, err := h.authService.Authenticate(r.Context(), password)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidCredentials) || errors.Is(err, service.ErrEmptyPassword) {
@@ -90,6 +100,7 @@ func (h *AuthHandler) SubmitChangePassword(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxAuthFormBytes)
 	if err := r.ParseForm(); err != nil {
 		h.renderPasswordError(w, r, http.StatusBadRequest, "Permintaan tidak valid.")
 		return
@@ -98,6 +109,10 @@ func (h *AuthHandler) SubmitChangePassword(w http.ResponseWriter, r *http.Reques
 	current := r.FormValue("current_password")
 	next := r.FormValue("new_password")
 	confirm := r.FormValue("confirm_password")
+	if len(current) > maxAuthPasswordBytes || len(next) > maxAuthPasswordBytes || len(confirm) > maxAuthPasswordBytes {
+		h.renderPasswordError(w, r, http.StatusUnprocessableEntity, "Kata sandi terlalu panjang.")
+		return
+	}
 
 	if err := h.authService.ChangePassword(r.Context(), ownerID, current, next, confirm); err != nil {
 		h.renderPasswordError(w, r, http.StatusUnprocessableEntity, err.Error())

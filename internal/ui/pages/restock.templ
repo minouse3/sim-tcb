@@ -405,22 +405,27 @@ templ RestockChecklistTable(v RestockView) {
 								<label for={ "restock-supplier-" + restockIntText(row.ItemID) } class="mb-1 block text-xs font-semibold text-ink-muted xl:sr-only">
 									Pemasok { row.Name }
 								</label>
-								<select
-									id={ "restock-supplier-" + restockIntText(row.ItemID) }
-									name={ "supplier_" + restockIntText(row.ItemID) }
-									hx-post="/restock/pratinjau"
-									hx-trigger="change"
-									hx-include="#restock-form"
-									hx-swap="none"
-									class="h-11 w-full truncate rounded-md border border-border-input bg-surface px-2.5 text-sm text-ink"
-								>
-									<option value="">Tanpa Pemasok (Umum)</option>
-									for _, sup := range v.Suppliers {
-										<option value={ restockIntText(sup.ID) } selected?={ row.SupplierID == sup.ID }>
-											{ restockSupplierLabel(sup) }
-										</option>
-									}
-								</select>
+								<div class="relative">
+									<select
+										id={ "restock-supplier-" + restockIntText(row.ItemID) }
+										name={ "supplier_" + restockIntText(row.ItemID) }
+										hx-post="/restock/pratinjau"
+										hx-trigger="change"
+										hx-include="#restock-form"
+										hx-swap="none"
+										class="h-11 w-full appearance-none truncate rounded-md border border-border-input bg-surface py-2 pl-2.5 pr-8 text-sm text-ink"
+									>
+										<option value="">Tanpa Pemasok (Umum)</option>
+										for _, sup := range v.Suppliers {
+											<option value={ restockIntText(sup.ID) } selected?={ row.SupplierID == sup.ID }>
+												{ restockSupplierLabel(sup) }
+											</option>
+										}
+									</select>
+									<span class="pointer-events-none absolute inset-y-px right-px flex items-center rounded-r-md bg-surface pl-1.5 pr-2.5 text-ink-muted" aria-hidden="true">
+										@components.IconCaretDown("w-4 h-4")
+									</span>
+								</div>
 							</td>
 						</tr>
 					}

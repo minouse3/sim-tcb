@@ -50,7 +50,7 @@ func NewRestockHandler(restock restockService, sessions *scs.SessionManager) *Re
 // RegisterRoutes mounts all DSS restock recommendation, plan lifecycle, and receiving routes onto r.
 func (h *RestockHandler) RegisterRoutes(r chi.Router) {
 	r.Group(func(rr chi.Router) {
-		rr.Use(masterNoStore)
+		rr.Use(noStore)
 		rr.Get("/restock", h.ListRecommendations)
 		rr.Post("/restock/pratinjau", h.PreviewSelection)
 		rr.Post("/restock/pilih-semua", h.ToggleSelectAll)

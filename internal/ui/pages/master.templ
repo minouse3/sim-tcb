@@ -252,10 +252,10 @@ templ masterCategoriesSection(v MasterView) {
 			<table class="w-full table-fixed border-collapse text-left text-sm">
 				<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
 					<tr>
-						<th scope="col" class="w-[26%] px-4 py-3">Nama Kategori</th>
-						<th scope="col" class="w-[38%] px-4 py-3">Deskripsi</th>
+						<th scope="col" class="w-[24%] px-4 py-3">Nama Kategori</th>
+						<th scope="col" class="w-[34%] px-4 py-3">Deskripsi</th>
 						<th scope="col" class="w-[16%] px-4 py-3 text-right">Jumlah Barang Aktif</th>
-						<th scope="col" class="w-[20%] px-4 py-3 text-right">Aksi</th>
+						<th scope="col" class="w-[26%] px-4 py-3 text-right">Aksi</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-border-subtle">
@@ -296,20 +296,20 @@ templ masterCategoriesSection(v MasterView) {
 }
 
 templ masterCategoryActions(cat MasterCategoryRow, variant string) {
-	<div class="flex flex-wrap justify-end gap-2">
+	<div class="flex flex-wrap justify-end gap-2 lg:flex-nowrap">
 		@masterDialogLink(
 			masterActionURL(masterCategoryPath(cat.ID, "/ubah"), masterTabURL("kategori", ""), ""),
 			"Edit",
 			"master-cat-edit-"+masterIDText(cat.ID)+"-"+variant,
 			"Edit kategori "+cat.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink whitespace-nowrap hover:bg-surface-subtle",
 		)
 		@masterDialogLink(
 			masterActionURL(masterCategoryPath(cat.ID, "/nonaktifkan"), masterTabURL("kategori", ""), ""),
 			"Nonaktifkan",
 			"master-cat-deactivate-"+masterIDText(cat.ID)+"-"+variant,
 			"Nonaktifkan kategori "+cat.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text hover:bg-status-out-bg",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text whitespace-nowrap hover:bg-status-out-bg",
 		)
 	</div>
 }
@@ -384,11 +384,11 @@ templ masterSuppliersSection(v MasterView) {
 			<table class="w-full table-fixed border-collapse text-left text-sm">
 				<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
 					<tr>
-						<th scope="col" class="w-[22%] px-4 py-3">Nama Pemasok</th>
-						<th scope="col" class="w-[18%] px-4 py-3">Jenis Jalur</th>
-						<th scope="col" class="w-[18%] px-4 py-3">Kontak</th>
-						<th scope="col" class="w-[22%] px-4 py-3">Alamat / Tautan</th>
-						<th scope="col" class="w-[20%] px-4 py-3 text-right">Aksi</th>
+						<th scope="col" class="w-[21%] px-4 py-3">Nama Pemasok</th>
+						<th scope="col" class="w-[17%] px-4 py-3">Jenis Jalur</th>
+						<th scope="col" class="w-[16%] px-4 py-3">Kontak</th>
+						<th scope="col" class="w-[20%] px-4 py-3">Alamat / Tautan</th>
+						<th scope="col" class="w-[26%] px-4 py-3 text-right">Aksi</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-border-subtle">
@@ -433,20 +433,20 @@ templ masterSuppliersSection(v MasterView) {
 }
 
 templ masterSupplierActions(sup MasterSupplierRow, channelFilter, variant string) {
-	<div class="flex flex-wrap justify-end gap-2">
+	<div class="flex flex-wrap justify-end gap-2 lg:flex-nowrap">
 		@masterDialogLink(
 			masterActionURL(masterSupplierPath(sup.ID, "/ubah"), masterTabURL("pemasok", channelFilter), channelFilter),
 			"Edit",
 			"master-sup-edit-"+masterIDText(sup.ID)+"-"+variant,
 			"Edit pemasok "+sup.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink whitespace-nowrap hover:bg-surface-subtle",
 		)
 		@masterDialogLink(
 			masterActionURL(masterSupplierPath(sup.ID, "/nonaktifkan"), masterTabURL("pemasok", channelFilter), channelFilter),
 			"Nonaktifkan",
 			"master-sup-deactivate-"+masterIDText(sup.ID)+"-"+variant,
 			"Nonaktifkan pemasok "+sup.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text hover:bg-status-out-bg",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text whitespace-nowrap hover:bg-status-out-bg",
 		)
 	</div>
 }

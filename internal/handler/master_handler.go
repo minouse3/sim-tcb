@@ -51,7 +51,7 @@ func NewMasterHandler(master masterService, sessions *scs.SessionManager) *Maste
 // RegisterRoutes mounts all category and supplier routes onto r.
 func (h *MasterHandler) RegisterRoutes(r chi.Router) {
 	r.Group(func(mr chi.Router) {
-		mr.Use(masterNoStore)
+		mr.Use(noStore)
 		mr.Get("/master", h.Show)
 
 		mr.Get("/master/kategori/tambah", h.ShowCategoryForm)
@@ -71,13 +71,6 @@ func (h *MasterHandler) RegisterRoutes(r chi.Router) {
 		mr.Get("/master/pemasok/{id}/nonaktifkan", h.ShowDeactivateSupplier)
 		mr.Delete("/master/pemasok/{id}", h.DeactivateSupplier)
 		mr.Post("/master/pemasok/{id}/nonaktifkan", h.DeactivateSupplier)
-	})
-}
-
-func masterNoStore(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		next.ServeHTTP(w, r)
 	})
 }
 

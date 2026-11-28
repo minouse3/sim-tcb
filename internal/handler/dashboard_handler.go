@@ -29,9 +29,3 @@ func (h *DashboardHandler) Show(w http.ResponseWriter, r *http.Request) {
 	flash := h.sessions.PopString(r.Context(), itemFlashKey)
 	Render(w, r, http.StatusOK, pages.DashboardPage(summary, flash))
 }
-
-func ModulePlaceholder(title, activeNav string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		Render(w, r, http.StatusOK, pages.ModulePendingPage(title, activeNav))
-	}
-}

@@ -151,8 +151,8 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm app sh -
 - [x] Write export unit tests validating non-empty PDF signatures (`%PDF`) and readable `.xlsx` workbooks with verified cell values and totals.
 
 #### Phase 6 (Cross-Team QA Lead)
-- [ ] Lead browser audit across desktop (`1280px+`), tablet (`768px`), and mobile (`375px`) viewports for all 8 screens: zero horizontal overflow, 44x44px tap targets, keyboard Tab order, Escape modal/drawer close, WCAG AA contrast, and zero console errors.
-- [ ] Verify empty, loading, and error states across every screen and run all 8 UAT Acceptance Criteria in [PRD.md](PRD.md#9-uat-acceptance-criteria).
+- [x] Lead browser audit across desktop (`1280px+`), tablet (`768px`), and mobile (`375px`) viewports for all 8 screens: zero horizontal overflow, 44x44px tap targets, keyboard Tab order, Escape modal/drawer close, WCAG AA contrast, and zero console errors.
+- [x] Verify empty, loading, and error states across every screen and run all 8 UAT Acceptance Criteria in [PRD.md](PRD.md#9-uat-acceptance-criteria).
 
 ---
 

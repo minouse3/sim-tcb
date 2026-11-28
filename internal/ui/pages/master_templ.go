@@ -579,7 +579,7 @@ func masterCategoriesSection(v MasterView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, " kategori aktif</p><!-- Desktop & Tablet Table (>= 768px) --> <div class=\"hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block\"><table class=\"w-full table-fixed border-collapse text-left text-sm\"><thead class=\"border-b border-border-subtle bg-surface-subtle text-ink-muted\"><tr><th scope=\"col\" class=\"w-[26%] px-4 py-3\">Nama Kategori</th><th scope=\"col\" class=\"w-[38%] px-4 py-3\">Deskripsi</th><th scope=\"col\" class=\"w-[16%] px-4 py-3 text-right\">Jumlah Barang Aktif</th><th scope=\"col\" class=\"w-[20%] px-4 py-3 text-right\">Aksi</th></tr></thead> <tbody class=\"divide-y divide-border-subtle\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, " kategori aktif</p><!-- Desktop & Tablet Table (>= 768px) --> <div class=\"hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block\"><table class=\"w-full table-fixed border-collapse text-left text-sm\"><thead class=\"border-b border-border-subtle bg-surface-subtle text-ink-muted\"><tr><th scope=\"col\" class=\"w-[24%] px-4 py-3\">Nama Kategori</th><th scope=\"col\" class=\"w-[34%] px-4 py-3\">Deskripsi</th><th scope=\"col\" class=\"w-[16%] px-4 py-3 text-right\">Jumlah Barang Aktif</th><th scope=\"col\" class=\"w-[26%] px-4 py-3 text-right\">Aksi</th></tr></thead> <tbody class=\"divide-y divide-border-subtle\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -723,7 +723,7 @@ func masterCategoryActions(cat MasterCategoryRow, variant string) templ.Componen
 			templ_7745c5c3_Var30 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<div class=\"flex flex-wrap justify-end gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<div class=\"flex flex-wrap justify-end gap-2 lg:flex-nowrap\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -732,7 +732,7 @@ func masterCategoryActions(cat MasterCategoryRow, variant string) templ.Componen
 			"Edit",
 			"master-cat-edit-"+masterIDText(cat.ID)+"-"+variant,
 			"Edit kategori "+cat.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink whitespace-nowrap hover:bg-surface-subtle",
 		).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -742,7 +742,7 @@ func masterCategoryActions(cat MasterCategoryRow, variant string) templ.Componen
 			"Nonaktifkan",
 			"master-cat-deactivate-"+masterIDText(cat.ID)+"-"+variant,
 			"Nonaktifkan kategori "+cat.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text hover:bg-status-out-bg",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text whitespace-nowrap hover:bg-status-out-bg",
 		).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -886,7 +886,7 @@ func masterSuppliersSection(v MasterView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "<!-- Desktop & Tablet Table (>= 768px) --> <div class=\"hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block\"><table class=\"w-full table-fixed border-collapse text-left text-sm\"><thead class=\"border-b border-border-subtle bg-surface-subtle text-ink-muted\"><tr><th scope=\"col\" class=\"w-[22%] px-4 py-3\">Nama Pemasok</th><th scope=\"col\" class=\"w-[18%] px-4 py-3\">Jenis Jalur</th><th scope=\"col\" class=\"w-[18%] px-4 py-3\">Kontak</th><th scope=\"col\" class=\"w-[22%] px-4 py-3\">Alamat / Tautan</th><th scope=\"col\" class=\"w-[20%] px-4 py-3 text-right\">Aksi</th></tr></thead> <tbody class=\"divide-y divide-border-subtle\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "<!-- Desktop & Tablet Table (>= 768px) --> <div class=\"hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block\"><table class=\"w-full table-fixed border-collapse text-left text-sm\"><thead class=\"border-b border-border-subtle bg-surface-subtle text-ink-muted\"><tr><th scope=\"col\" class=\"w-[21%] px-4 py-3\">Nama Pemasok</th><th scope=\"col\" class=\"w-[17%] px-4 py-3\">Jenis Jalur</th><th scope=\"col\" class=\"w-[16%] px-4 py-3\">Kontak</th><th scope=\"col\" class=\"w-[20%] px-4 py-3\">Alamat / Tautan</th><th scope=\"col\" class=\"w-[26%] px-4 py-3 text-right\">Aksi</th></tr></thead> <tbody class=\"divide-y divide-border-subtle\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1046,7 +1046,7 @@ func masterSupplierActions(sup MasterSupplierRow, channelFilter, variant string)
 			templ_7745c5c3_Var43 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<div class=\"flex flex-wrap justify-end gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<div class=\"flex flex-wrap justify-end gap-2 lg:flex-nowrap\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1055,7 +1055,7 @@ func masterSupplierActions(sup MasterSupplierRow, channelFilter, variant string)
 			"Edit",
 			"master-sup-edit-"+masterIDText(sup.ID)+"-"+variant,
 			"Edit pemasok "+sup.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink whitespace-nowrap hover:bg-surface-subtle",
 		).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -1065,7 +1065,7 @@ func masterSupplierActions(sup MasterSupplierRow, channelFilter, variant string)
 			"Nonaktifkan",
 			"master-sup-deactivate-"+masterIDText(sup.ID)+"-"+variant,
 			"Nonaktifkan pemasok "+sup.Name,
-			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text hover:bg-status-out-bg",
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text whitespace-nowrap hover:bg-status-out-bg",
 		).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

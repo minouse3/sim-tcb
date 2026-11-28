@@ -340,7 +340,7 @@ func RestockPlansContent(v RestockPlansView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " rencana</p><!-- Desktop & Tablet Table (>= 768px) --> <div class=\"hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block\"><table class=\"w-full table-fixed border-collapse text-left text-sm\"><thead class=\"border-b border-border-subtle bg-surface-subtle text-ink-muted\"><tr><th scope=\"col\" class=\"w-[18%] px-3 py-3\">No. Dokumen</th><th scope=\"col\" class=\"w-[18%] px-3 py-3\">Tanggal</th><th scope=\"col\" class=\"w-[16%] px-3 py-3\">Jalur Belanja</th><th scope=\"col\" class=\"w-[10%] px-3 py-3 text-right\">Item</th><th scope=\"col\" class=\"w-[15%] px-3 py-3 text-right\">Estimasi Total</th><th scope=\"col\" class=\"w-[10%] px-3 py-3\">Status</th><th scope=\"col\" class=\"w-[13%] px-3 py-3 text-right\">Aksi</th></tr></thead> <tbody class=\"divide-y divide-border-subtle\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " rencana</p><!-- Desktop & Tablet Table (>= 768px) --> <div class=\"hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block\"><table class=\"w-full table-fixed border-collapse text-left text-sm\"><thead class=\"border-b border-border-subtle bg-surface-subtle text-ink-muted\"><tr><th scope=\"col\" class=\"w-[17%] px-3 py-3\">No. Dokumen</th><th scope=\"col\" class=\"w-[17%] px-3 py-3\">Tanggal</th><th scope=\"col\" class=\"w-[15%] px-3 py-3\">Jalur Belanja</th><th scope=\"col\" class=\"w-[10%] px-3 py-3 text-right\">Item</th><th scope=\"col\" class=\"w-[15%] px-3 py-3 text-right\">Estimasi Total</th><th scope=\"col\" class=\"w-[10%] px-3 py-3\">Status</th><th scope=\"col\" class=\"w-[16%] px-3 py-3 text-right\">Aksi</th></tr></thead> <tbody class=\"divide-y divide-border-subtle\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -444,7 +444,7 @@ func RestockPlansContent(v RestockPlansView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle\">Detail</a> <a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink whitespace-nowrap hover:bg-surface-subtle\">Detail</a> <a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -457,7 +457,7 @@ func RestockPlansContent(v RestockPlansView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle\">Cetak PDF</a></div></td></tr>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink whitespace-nowrap hover:bg-surface-subtle\">Cetak PDF</a></div></td></tr>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
