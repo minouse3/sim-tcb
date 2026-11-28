@@ -19,7 +19,7 @@ type ReportsView struct {
 	Status        string
 	Categories    []service.ReportCategoryOption
 	StockReport   service.StockReport
-	RestockPlans  []service.RestockPlanSummary
+	RestockPlans  []service.ReportRestockPlanSummary
 	LiveRestock   service.RestockReport
 	CategoryRecap service.CategoryRecapReport
 	Error         string

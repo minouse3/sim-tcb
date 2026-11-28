@@ -15,7 +15,7 @@ import (
 	"sim-tcb/internal/domain"
 )
 
-var ErrRestockPlanNotFound = errors.New("rencana restock tidak ditemukan")
+var ErrReportRestockPlanNotFound = errors.New("rencana restock tidak ditemukan")
 
 type ReportFilter struct {
 	CategoryID int32
@@ -58,7 +58,7 @@ type StockReport struct {
 	TotalCapitalHundredths int64
 }
 
-type RestockPlanSummary struct {
+type ReportRestockPlanSummary struct {
 	ID                      int32
 	NomorDokumen            string
 	TanggalDibuat           time.Time
@@ -198,16 +198,16 @@ func (s *ReportService) GetStockReport(ctx context.Context, filter ReportFilter)
 	return BuildStockReport(rows, normalized, categoryName, s.now()), nil
 }
 
-func (s *ReportService) ListRestockPlans(ctx context.Context) ([]RestockPlanSummary, error) {
+func (s *ReportService) ListRestockPlans(ctx context.Context) ([]ReportRestockPlanSummary, error) {
 	rawPlans, err := s.q.ListReportRestockPlans(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list report restock plans: %w", err)
 	}
 
-	plans := make([]RestockPlanSummary, 0, len(rawPlans))
+	plans := make([]ReportRestockPlanSummary, 0, len(rawPlans))
 	for _, plan := range rawPlans {
 		total, _ := itemPriceHundredths(plan.EstimasiTotalBiaya)
-		plans = append(plans, RestockPlanSummary{
+		plans = append(plans, ReportRestockPlanSummary{
 			ID:                      plan.IDRencana,
 			NomorDokumen:            plan.NomorDokumen,
 			TanggalDibuat:           plan.TanggalDibuat,
@@ -224,12 +224,12 @@ func (s *ReportService) ListRestockPlans(ctx context.Context) ([]RestockPlanSumm
 
 func (s *ReportService) GetRestockPlanReport(ctx context.Context, planID int32) (RestockReport, error) {
 	if planID <= 0 {
-		return RestockReport{}, ErrRestockPlanNotFound
+		return RestockReport{}, ErrReportRestockPlanNotFound
 	}
 	header, err := s.q.GetReportRestockPlanHeader(ctx, planID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return RestockReport{}, ErrRestockPlanNotFound
+			return RestockReport{}, ErrReportRestockPlanNotFound
 		}
 		return RestockReport{}, fmt.Errorf("get report restock plan header: %w", err)
 	}

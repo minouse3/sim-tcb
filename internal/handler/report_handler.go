@@ -22,7 +22,7 @@ const reportWorkspaceID = "laporan-workspace"
 type reportDataService interface {
 	ListCategories(context.Context) ([]service.ReportCategoryOption, error)
 	GetStockReport(context.Context, service.ReportFilter) (service.StockReport, error)
-	ListRestockPlans(context.Context) ([]service.RestockPlanSummary, error)
+	ListRestockPlans(context.Context) ([]service.ReportRestockPlanSummary, error)
 	GetRestockPlanReport(context.Context, int32) (service.RestockReport, error)
 	GetLiveRestockReport(context.Context) (service.RestockReport, error)
 	GetCategoryRecapReport(context.Context) (service.CategoryRecapReport, error)
@@ -159,7 +159,7 @@ func (h *ReportHandler) RestockPDF(w http.ResponseWriter, r *http.Request) {
 		report, err = h.service.GetRestockPlanReport(r.Context(), int32(parsedID))
 	}
 	if err != nil {
-		if errors.Is(err, service.ErrRestockPlanNotFound) {
+		if errors.Is(err, service.ErrReportRestockPlanNotFound) {
 			http.Error(w, "Rencana restock tidak ditemukan.", http.StatusNotFound)
 			return
 		}

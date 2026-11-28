@@ -19,7 +19,7 @@ import (
 type stubReportService struct {
 	categories   []service.ReportCategoryOption
 	stockReport  service.StockReport
-	restockPlans []service.RestockPlanSummary
+	restockPlans []service.ReportRestockPlanSummary
 	planReports  map[int32]service.RestockReport
 	liveRestock  service.RestockReport
 	recapReport  service.CategoryRecapReport
@@ -43,7 +43,7 @@ func (s *stubReportService) GetStockReport(_ context.Context, filter service.Rep
 	return r, nil
 }
 
-func (s *stubReportService) ListRestockPlans(context.Context) ([]service.RestockPlanSummary, error) {
+func (s *stubReportService) ListRestockPlans(context.Context) ([]service.ReportRestockPlanSummary, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -56,7 +56,7 @@ func (s *stubReportService) GetRestockPlanReport(_ context.Context, id int32) (s
 	}
 	r, ok := s.planReports[id]
 	if !ok {
-		return service.RestockReport{}, service.ErrRestockPlanNotFound
+		return service.RestockReport{}, service.ErrReportRestockPlanNotFound
 	}
 	return r, nil
 }
@@ -104,7 +104,7 @@ func newTestReportStub() *stubReportService {
 	return &stubReportService{
 		categories:  []service.ReportCategoryOption{{ID: 1, Name: "Lampu"}},
 		stockReport: stock,
-		restockPlans: []service.RestockPlanSummary{
+		restockPlans: []service.ReportRestockPlanSummary{
 			{
 				ID: 5, NomorDokumen: "RST-20261128-01", TanggalDibuat: now,
 				TanggalText: service.FormatWIBTimestamp(now), JalurBelanja: "Sales Pemasok",

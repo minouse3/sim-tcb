@@ -116,8 +116,8 @@ func TestReportServicePostgres(t *testing.T) {
 	if planReport.NomorDokumen != "RST-20261128-01" || planReport.EstimasiTotalHundredths != 22500000 || len(planReport.Items) != 1 {
 		t.Fatalf("planReport = %+v", planReport)
 	}
-	if _, err := reports.GetRestockPlanReport(ctx, 99999); !errors.Is(err, service.ErrRestockPlanNotFound) {
-		t.Fatalf("missing plan error = %v, want ErrRestockPlanNotFound", err)
+	if _, err := reports.GetRestockPlanReport(ctx, 99999); !errors.Is(err, service.ErrReportRestockPlanNotFound) {
+		t.Fatalf("missing plan error = %v, want ErrReportRestockPlanNotFound", err)
 	}
 
 	liveReport, err := reports.GetLiveRestockReport(ctx)
