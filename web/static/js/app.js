@@ -132,10 +132,11 @@ document.addEventListener("alpine:init", function () {
   }
 
   function showNotification(kind, message, title) {
-    const root = document.getElementById("toast-root");
+    const isError = kind === "error";
+    const modalRoot = isError && document.querySelector("[data-item-dialog][open] [data-item-toast-root]");
+    const root = modalRoot || document.getElementById("toast-root");
     if (!root || !message) return;
 
-    const isError = kind === "error";
     const heading = title || (isError ? "Gagal" : "Berhasil");
 
     const card = document.createElement("div");
@@ -163,7 +164,7 @@ document.addEventListener("alpine:init", function () {
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className =
-      "shrink-0 min-h-8 px-2 rounded text-xs font-bold underline hover:opacity-80";
+      "shrink-0 min-h-11 min-w-11 px-2 rounded text-xs font-bold underline hover:opacity-80";
     closeBtn.setAttribute("aria-label", "Tutup notifikasi");
     closeBtn.textContent = "Tutup";
     const dismiss = function () {
@@ -202,42 +203,194 @@ document.addEventListener("alpine:init", function () {
   });
 })();
 
-// Allow HTMX to swap inline validation errors (HTTP 422 / 400) across modals and CRUD forms
 document.addEventListener("htmx:beforeSwap", function (event) {
-  const status = event.detail && event.detail.xhr ? event.detail.xhr.status : 0;
-  if (status === 422 || status === 400) {
+  const xhr = event.detail.xhr;
+  if (xhr.status === 422 || xhr.status === 400 || xhr.getResponseHeader("X-Item-Error") === "true") {
     event.detail.shouldSwap = true;
     event.detail.isError = false;
   }
 });
 
-document.addEventListener("keydown", function (event) {
-  if (event.key !== "Escape") return;
-  const modalRoot = document.getElementById("modal-root");
-  if (modalRoot && modalRoot.innerHTML.trim() !== "") {
-    modalRoot.innerHTML = "";
-    const trigger = document.querySelector("[data-modal-return-focus]");
-    if (trigger) {
-      trigger.removeAttribute("data-modal-return-focus");
-      if (typeof trigger.focus === "function") trigger.focus();
+let itemDialogTrigger = null;
+
+document.addEventListener("htmx:configRequest", function (event) {
+  if (event.detail.elt.matches("[data-item-add]")) {
+    event.detail.parameters.kembali = window.location.pathname + window.location.search;
+  }
+});
+
+document.addEventListener("htmx:beforeRequest", function (event) {
+  const trigger = event.detail.elt;
+  const activeDialog = trigger.closest("[data-item-dialog]");
+  if (activeDialog) {
+    activeDialog.querySelector("[data-item-network-error]").hidden = true;
+  } else if (trigger.matches("[data-item-dialog-link]")) {
+    itemDialogTrigger = trigger;
+  }
+});
+
+document.addEventListener("htmx:afterSettle", function (event) {
+  if (event.detail.target?.id === "modal-root") {
+    const dialog = event.detail.target.querySelector("[data-item-dialog]");
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      const error = dialog.querySelector("[data-item-dialog-error]");
+      (error || dialog.querySelector("#item-dialog-heading")).focus();
+      initStockSteppers(dialog);
     }
   }
+  if (event.detail.requestConfig?.elt?.matches("[data-item-page-link]")) {
+    document.getElementById("barang-table-container")?.focus();
+  }
 });
+
+function showItemRequestError(event) {
+  const trigger = event.detail.requestConfig?.elt || event.detail.elt;
+  const dialog = trigger?.closest("[data-item-dialog]");
+  if (dialog?.open) {
+    const error = dialog.querySelector("[data-item-network-error]");
+    error.hidden = false;
+    error.focus();
+    return;
+  }
+  if (trigger?.matches("[data-item-dialog-link], [data-item-page-link]") || trigger?.closest("#item-filters")) {
+    window.showNotification("error", "Gagal memuat data barang. Coba lagi.");
+  }
+}
+
+for (const eventName of ["htmx:sendError", "htmx:timeout", "htmx:responseError"]) {
+  document.addEventListener(eventName, showItemRequestError);
+}
+
+function closeActiveModal() {
+  const modalRoot = document.getElementById("modal-root");
+  if (!modalRoot?.firstElementChild) return;
+
+  const dialog = modalRoot.querySelector("[data-item-dialog]");
+  if (dialog?.open) dialog.close();
+  const trigger = dialog ? itemDialogTrigger : document.querySelector("[data-modal-return-focus]");
+  modalRoot.replaceChildren();
+
+  if (trigger?.isConnected) {
+    trigger.removeAttribute("data-modal-return-focus");
+    trigger.focus();
+  } else if (dialog) {
+    const replacement = trigger?.id ? document.getElementById(trigger.id) : null;
+    const heading = document.querySelector("#main-content h1");
+    if (replacement) replacement.focus();
+    else if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus();
+    }
+  }
+  if (dialog) itemDialogTrigger = null;
+}
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Tab") {
+    const active = document.activeElement;
+    const dialog = active?.closest("[data-item-dialog]");
+    if (!dialog) return;
+
+    const controls = [...dialog.querySelectorAll("a[href], button, input, select, textarea")]
+      .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length > 0);
+    if (!controls.length) return;
+
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && (active === first || !controls.includes(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+    return;
+  }
+
+  if (event.key === "Escape" && !document.querySelector("[data-item-dialog][open]")) {
+    closeActiveModal();
+  }
+});
+
+document.addEventListener("cancel", function (event) {
+  if (!event.target.matches("[data-item-dialog]")) return;
+  event.preventDefault();
+  closeActiveModal();
+}, true);
 
 document.addEventListener("click", function (event) {
-  const closeBtn = event.target.closest("[data-close-modal]");
-  if (!closeBtn) return;
-  const modalRoot = document.getElementById("modal-root");
-  if (modalRoot) {
-    modalRoot.innerHTML = "";
+  if (event.target.closest("[data-close-modal]") || event.target.matches("[data-item-dialog]")) {
+    closeActiveModal();
+    return;
   }
+
+  const button = event.target.closest("[data-stock-step]");
+  if (!button) return;
+  const input = button.closest("[data-stock-stepper]").querySelector("input");
+  if (button.dataset.stockStep === "up") input.stepUp();
+  else input.stepDown();
+  updateStockStepper(input);
+  if (button.disabled) input.focus();
 });
 
-document.addEventListener("closeModal", function () {
-  const modalRoot = document.getElementById("modal-root");
-  if (modalRoot) {
-    modalRoot.innerHTML = "";
+document.addEventListener("closeModal", closeActiveModal);
+
+function updateStockStepper(input) {
+  const stepper = input.closest("[data-stock-stepper]");
+  const stock = input.valueAsNumber || 0;
+  const down = stepper.querySelector("[data-stock-step='down']");
+  const up = stepper.querySelector("[data-stock-step='up']");
+  down.hidden = false;
+  up.hidden = false;
+  down.disabled = stock <= Number(input.min);
+  up.disabled = stock >= Number(input.max);
+}
+
+function initStockSteppers(root) {
+  root.querySelectorAll("[data-stock-stepper] input").forEach(updateStockStepper);
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  initStockSteppers(document);
+});
+
+function formatItemPriceInput(event) {
+  const input = event.target;
+  let amount = input.value;
+  const caret = input.selectionStart;
+  if (!amount || amount.length > 16) return;
+
+  if (event.data === "." && caret === amount.length && !amount.includes(",")) {
+    amount = amount.slice(0, -1) + ",";
+  } else if (event.inputType === "insertFromPaste" || event.data?.length > 1) {
+    if (/^\d+\.\d{1,2}$/.test(amount)) {
+      amount = amount.replace(".", ",");
+    } else if (amount.includes(".") && !/^\d{1,3}(\.\d{3})+(,\d{0,2})?$/.test(amount)) {
+      return;
+    }
   }
+
+  if (!/^\d[\d.]*(,\d*)?$/.test(amount)) return;
+  const comma = amount.indexOf(",");
+  const whole = comma < 0 ? amount : amount.slice(0, comma);
+  const fraction = comma < 0 ? "" : amount.slice(comma);
+  const formatted = whole.replaceAll(".", "").replace(/\B(?=(\d{3})+(?!\d))/g, ".") + fraction;
+  if (formatted === input.value) return;
+
+  let charactersBeforeCaret = amount.slice(0, caret).replaceAll(".", "").length;
+  let position = 0;
+  while (charactersBeforeCaret > 0 && position < formatted.length) {
+    if (formatted[position++] !== ".") charactersBeforeCaret--;
+  }
+  if (event.inputType === "deleteContentForward" && formatted[position] === ".") position++;
+  input.value = formatted;
+  input.setSelectionRange(position, position);
+}
+
+document.addEventListener("input", function (event) {
+  if (event.target.matches("[data-stock-stepper] input")) updateStockStepper(event.target);
+  if (event.target.matches("[data-item-price]") && !event.isComposing) formatItemPriceInput(event);
 });
 
 document.addEventListener("contextmenu", function (event) {
