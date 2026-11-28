@@ -26,5 +26,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-sim_tcb}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password_change_me}
 
+networks:
+  dokploy-network:
+    external: false
+
 volumes:
   gomodcache:
