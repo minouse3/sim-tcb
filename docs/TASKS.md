@@ -125,24 +125,24 @@ For a 10,000-item search benchmark, use the same Compose command with `go test .
 ### Member 4: Shared UI Components, Reporting Hub, PDF/Excel Exports & QA
 
 #### Phase 1 (Parallel Prep)
-- [ ] Build reusable `internal/ui/components/` matching [DESIGN.md](DESIGN.md#5-reusable-component-specifications):
+- [x] Build reusable `internal/ui/components/` matching [DESIGN.md](DESIGN.md#5-reusable-component-specifications):
   - Status badges (`Aman`, `Menipis`, `Habis`, `Draf`, `Dipesan`, `Selesai`, channel badges)
   - KPI stat card component (`tabular-nums`)
   - Conditional DSS Alert Banner
   - Standardized Empty, Loading (`hx-indicator`), and Error state components
   - Modal and slide-over Drawer wrapper components (`Escape` to close, focus return)
-- [ ] Draft `sqlc` queries in `internal/db/queries/report.sql`.
-- [ ] Build `internal/export/pdf_common.go` shared store header (`TOKO ALAT-ALAT LISTRIK CAHAYA BARU`), WIB print metadata, pagination footer, and `Mengetahui, Pemilik Toko` signature block.
+- [x] Draft `sqlc` queries in `internal/db/queries/report.sql`.
+- [x] Build `internal/export/pdf_common.go` shared store header (`TOKO ALAT-ALAT LISTRIK CAHAYA BARU`), WIB print metadata, pagination footer, and `Mengetahui, Pemilik Toko` signature block.
 
 #### Phases 3 to 5 (`UC-06`)
-- [ ] Implement `internal/service/report_service.go` for all 3 datasets defined in [PRD.md](PRD.md#7-reporting-specifications).
-- [ ] Build `internal/handler/report_handler.go` and Screen 6 (`/laporan`: 3 tabs for `Laporan Stok Terkini`, `Daftar Belanja Restock`, `Rekap Nilai per Kategori`, live preview tables, and download actions).
-- [ ] Implement `internal/export/` PDF generators (`maroto/v2`):
+- [x] Implement `internal/service/report_service.go` for all 3 datasets defined in [PRD.md](PRD.md#7-reporting-specifications).
+- [x] Build `internal/handler/report_handler.go` and Screen 6 (`/laporan`: 3 tabs for `Laporan Stok Terkini`, `Daftar Belanja Restock`, `Rekap Nilai per Kategori`, live preview tables, and download actions).
+- [x] Implement `internal/export/` PDF generators (`maroto/v2`):
   - `pdf_stock.go`: Report 1 (Current Stock List).
   - `pdf_restock.go`: Report 2 (DSS Restock Shopping List with document number, total box, and channel notes).
   - `pdf_recap.go`: Report 3 (Category Stock & Capital Valuation Recap).
-- [ ] Implement `internal/export/excel.go` (`excelize/v2`) for Report 1 and Report 3 with native numeric cells, `"Rp "#,##0` formatting, frozen header rows, and working `SUM` formulas.
-- [ ] Write export unit tests validating non-empty PDF signatures (`%PDF`) and readable `.xlsx` workbooks with verified cell values and totals.
+- [x] Implement `internal/export/excel.go` (`excelize/v2`) for Report 1 and Report 3 with native numeric cells, `"Rp "#,##0` formatting, frozen header rows, and working `SUM` formulas.
+- [x] Write export unit tests validating non-empty PDF signatures (`%PDF`) and readable `.xlsx` workbooks with verified cell values and totals.
 
 #### Phase 6 (Cross-Team QA Lead)
 - [ ] Lead browser audit across desktop (`1280px+`), tablet (`768px`), and mobile (`375px`) viewports for all 8 screens: zero horizontal overflow, 44x44px tap targets, keyboard Tab order, Escape modal/drawer close, WCAG AA contrast, and zero console errors.

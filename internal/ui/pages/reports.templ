@@ -1,0 +1,573 @@
+package pages
+
+import (
+	"fmt"
+
+	"sim-tcb/internal/service"
+	"sim-tcb/internal/ui/components"
+	"sim-tcb/internal/ui/layout"
+)
+
+templ ReportsPage(v ReportsView) {
+	@layout.AppShell("Laporan Stok", "laporan") {
+		@ReportsWorkspace(v)
+	}
+}
+
+templ ReportsWorkspace(v ReportsView) {
+	<section id="laporan-workspace" class="min-w-0 space-y-4 md:space-y-6" hx-history="false">
+		<!-- Page Header & Export Actions -->
+		<header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<h1 class="text-xl font-bold leading-tight text-ink md:text-2xl">Laporan Stok</h1>
+			<div class="flex flex-wrap items-center gap-2">
+				if v.ShowTopPDFAction() {
+					<a
+						href={ templ.SafeURL(v.PDFDownloadURL()) }
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-action-danger px-4 text-sm font-semibold text-white hover:opacity-95 active:opacity-85"
+					>
+						@components.IconPrinter("w-4 h-4 shrink-0")
+						<span>{ v.TopPDFLabel() }</span>
+					</a>
+				}
+				if v.ShowExcelAction() {
+					<a
+						href={ templ.SafeURL(v.ExcelDownloadURL()) }
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-action-excel px-4 text-sm font-semibold text-white hover:opacity-95 active:opacity-85"
+					>
+						@components.IconTable("w-4 h-4 shrink-0")
+						<span>Ekspor Excel</span>
+					</a>
+				}
+			</div>
+		</header>
+
+		<!-- 3 Report Tabs -->
+		<nav aria-label="Jenis laporan" class="border-b border-border-subtle">
+			<div class="flex flex-wrap gap-1">
+				@reportTabLink(v, ReportTabStock, "Laporan Stok Terkini")
+				@reportTabLink(v, ReportTabRestock, "Daftar Belanja Restock")
+				@reportTabLink(v, ReportTabRecap, "Rekap Nilai per Kategori")
+			</div>
+		</nav>
+
+		@components.LoadingState("laporan-loading", "Memuat data laporan...")
+
+		if v.Error != "" {
+			@components.ErrorState(v.Error, "Coba Lagi", v.TabURL(v.ActiveTab), "#laporan-workspace")
+		} else {
+			switch v.ActiveTab {
+				case ReportTabRestock:
+					@reportRestockTab(v)
+				case ReportTabRecap:
+					@reportRecapTab(v)
+				default:
+					@reportStockTab(v)
+			}
+		}
+	</section>
+}
+
+templ reportTabLink(v ReportsView, tabKey, label string) {
+	if v.ActiveTab == tabKey {
+		<a
+			href={ templ.SafeURL(v.TabURL(tabKey)) }
+			hx-get={ v.TabURL(tabKey) }
+			hx-target="#laporan-workspace"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#laporan-loading"
+			aria-current="page"
+			class="inline-flex min-h-11 items-center border-b-2 border-primary px-3.5 py-2 text-sm font-semibold text-primary whitespace-nowrap"
+		>
+			{ label }
+		</a>
+	} else {
+		<a
+			href={ templ.SafeURL(v.TabURL(tabKey)) }
+			hx-get={ v.TabURL(tabKey) }
+			hx-target="#laporan-workspace"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#laporan-loading"
+			class="inline-flex min-h-11 items-center border-b-2 border-transparent px-3.5 py-2 text-sm font-medium text-ink-muted hover:text-ink hover:border-border-input whitespace-nowrap"
+		>
+			{ label }
+		</a>
+	}
+}
+
+templ reportStockTab(v ReportsView) {
+	<div class="space-y-4">
+		<!-- Filter Bar -->
+		<form
+			id="laporan-stok-filters"
+			method="GET"
+			action="/laporan"
+			hx-get="/laporan"
+			hx-target="#laporan-workspace"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#laporan-loading"
+			class="grid grid-cols-1 gap-3 rounded-lg border border-border-subtle bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
+		>
+			<input type="hidden" name="tab" value="stok"/>
+			<div class="min-w-0">
+				<label for="laporan-kategori" class="mb-1.5 block text-sm font-semibold text-ink">Kategori</label>
+				<select
+					id="laporan-kategori"
+					name="kategori"
+					hx-get="/laporan"
+					hx-trigger="change"
+					hx-include="closest form"
+					hx-target="#laporan-workspace"
+					hx-swap="outerHTML"
+					hx-push-url="true"
+					hx-indicator="#laporan-loading"
+					class="h-11 w-full rounded-md border border-border-input bg-surface px-3 text-sm sm:text-base text-ink"
+				>
+					<option value="">Semua Kategori</option>
+					for _, cat := range v.Categories {
+						<option value={ reportNumber(cat.ID) } selected?={ v.CategoryID == cat.ID }>{ cat.Name }</option>
+					}
+				</select>
+			</div>
+			<div class="min-w-0">
+				<label for="laporan-status" class="mb-1.5 block text-sm font-semibold text-ink">Status Stok</label>
+				<select
+					id="laporan-status"
+					name="status"
+					hx-get="/laporan"
+					hx-trigger="change"
+					hx-include="closest form"
+					hx-target="#laporan-workspace"
+					hx-swap="outerHTML"
+					hx-push-url="true"
+					hx-indicator="#laporan-loading"
+					class="h-11 w-full rounded-md border border-border-input bg-surface px-3 text-sm sm:text-base text-ink"
+				>
+					<option value="">Semua Status</option>
+					<option value="Habis" selected?={ v.Status == "Habis" }>Habis</option>
+					<option value="Menipis" selected?={ v.Status == "Menipis" }>Menipis</option>
+					<option value="Aman" selected?={ v.Status == "Aman" }>Aman</option>
+				</select>
+			</div>
+			<div class="flex items-center gap-2">
+				if v.CategoryID > 0 || v.Status != "" {
+					<a
+						href="/laporan?tab=stok"
+						hx-get="/laporan?tab=stok"
+						hx-target="#laporan-workspace"
+						hx-swap="outerHTML"
+						hx-push-url="true"
+						hx-indicator="#laporan-loading"
+						class="inline-flex min-h-11 w-full lg:w-auto items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+					>
+						Atur Ulang
+					</a>
+				}
+				<noscript class="w-full lg:w-auto">
+					<button type="submit" class="min-h-11 w-full rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">
+						Terapkan
+					</button>
+				</noscript>
+			</div>
+		</form>
+
+		<!-- Summary Totals Strip -->
+		<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+			<div class="rounded-lg border border-border-subtle bg-surface p-3.5">
+				<p class="text-xs font-medium text-ink-muted">Total Item</p>
+				<p class="mt-1 text-lg sm:text-xl font-bold text-ink tabular-nums">{ fmt.Sprintf("%d Item", v.StockReport.TotalItems) }</p>
+			</div>
+			<div class="rounded-lg border border-border-subtle bg-surface p-3.5">
+				<p class="text-xs font-medium text-ink-muted">Stok Aman</p>
+				<p class="mt-1 text-lg sm:text-xl font-bold text-status-safe-text tabular-nums">{ fmt.Sprintf("%d Item", v.StockReport.TotalAman) }</p>
+			</div>
+			<div class="rounded-lg border border-border-subtle bg-surface p-3.5">
+				<p class="text-xs font-medium text-ink-muted">Menipis / Habis</p>
+				<p class="mt-1 text-lg sm:text-xl font-bold text-status-out-text tabular-nums">{ fmt.Sprintf("%d / %d", v.StockReport.TotalMenipis, v.StockReport.TotalHabis) }</p>
+			</div>
+			<div class="rounded-lg border border-border-subtle bg-surface p-3.5">
+				<p class="text-xs font-medium text-ink-muted">Estimasi Nilai Modal</p>
+				<p class="mt-1 text-base sm:text-lg font-bold text-ink tabular-nums">{ reportRupiah(v.StockReport.TotalCapitalHundredths) }</p>
+			</div>
+		</div>
+
+		if len(v.StockReport.Items) == 0 {
+			if v.CategoryID > 0 || v.Status != "" {
+				@components.EmptyState("Tidak ada barang yang cocok dengan filter laporan.", "Atur Ulang Filter", "/laporan?tab=stok")
+			} else {
+				@components.EmptyState("Belum ada data barang aktif.", "Buka Data Stok Barang", "/barang")
+			}
+		} else {
+			<!-- Desktop & Tablet Table -->
+			<div class="hidden md:block overflow-x-auto rounded-lg border border-border-subtle bg-surface">
+				<table class="w-full border-collapse text-left text-sm">
+					<thead>
+						<tr class="bg-surface-subtle border-b border-border-subtle text-xs font-semibold text-ink-muted">
+							<th scope="col" class="py-3 px-3 text-center w-12">No</th>
+							<th scope="col" class="py-3 px-3">Nama Barang &amp; Spesifikasi</th>
+							<th scope="col" class="py-3 px-3">Kategori</th>
+							<th scope="col" class="py-3 px-3">Merek</th>
+							<th scope="col" class="py-3 px-3 text-right">Harga Beli</th>
+							<th scope="col" class="py-3 px-3 text-right">Harga Jual</th>
+							<th scope="col" class="py-3 px-3 text-right">Stok / Min</th>
+							<th scope="col" class="py-3 px-3">Status</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-border-subtle">
+						for _, item := range v.StockReport.Items {
+							<tr class="hover:bg-surface-subtle align-top">
+								<td class="py-3 px-3 text-center tabular-nums text-ink-muted">{ fmt.Sprintf("%d", item.No) }</td>
+								<th scope="row" class="py-3 px-3 font-semibold text-ink">
+									{ item.NamaBarang }
+									if item.SpesifikasiTeknis != "" {
+										<p class="mt-0.5 text-xs font-normal text-ink-muted">{ item.SpesifikasiTeknis }</p>
+									}
+								</th>
+								<td class="py-3 px-3 text-ink">{ item.NamaKategori }</td>
+								<td class="py-3 px-3 text-ink">{ item.Merek }</td>
+								<td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">{ reportRupiah(item.HargaBeliHundredths) }</td>
+								<td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">{ reportRupiah(item.HargaJualHundredths) }</td>
+								<td class="py-3 px-3 text-right font-semibold tabular-nums whitespace-nowrap">
+									{ fmt.Sprintf("%d / %d %s", item.StokTerkini, item.StokMinimum, item.Satuan) }
+								</td>
+								<td class="py-3 px-3">
+									@components.StockStatusBadge(item.StatusStok)
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<!-- Mobile Stacked Cards -->
+			<div class="grid gap-3 md:hidden">
+				for _, item := range v.StockReport.Items {
+					<article class="rounded-lg border border-border-subtle bg-surface p-4 space-y-2.5">
+						<div class="flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<p class="text-sm font-semibold text-ink leading-snug">{ item.NamaBarang }</p>
+								if item.SpesifikasiTeknis != "" {
+									<p class="text-xs text-ink-muted mt-0.5">{ item.SpesifikasiTeknis }</p>
+								}
+								<p class="text-xs text-ink-muted mt-1">{ fmt.Sprintf("%s · %s", item.NamaKategori, item.Merek) }</p>
+							</div>
+							<div class="shrink-0">
+								@components.StockStatusBadge(item.StatusStok)
+							</div>
+						</div>
+						<dl class="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2.5 text-xs">
+							<div>
+								<dt class="text-ink-muted">Harga Beli</dt>
+								<dd class="font-semibold text-ink tabular-nums mt-0.5">{ reportRupiah(item.HargaBeliHundredths) }</dd>
+							</div>
+							<div class="text-right">
+								<dt class="text-ink-muted">Harga Jual</dt>
+								<dd class="font-semibold text-ink tabular-nums mt-0.5">{ reportRupiah(item.HargaJualHundredths) }</dd>
+							</div>
+							<div class="col-span-2 flex items-center justify-between border-t border-border-subtle pt-2">
+								<dt class="text-ink-muted">Stok / Batas Minimum</dt>
+								<dd class="font-bold text-ink tabular-nums">{ fmt.Sprintf("%d / %d %s", item.StokTerkini, item.StokMinimum, item.Satuan) }</dd>
+							</div>
+						</dl>
+					</article>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ reportRestockTab(v ReportsView) {
+	<div class="space-y-6">
+		<!-- Saved Restock Plans (Report 2) -->
+		<section class="space-y-3">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-base sm:text-lg font-semibold text-ink">Rencana Restock Tersimpan</h2>
+				<a href="/restock" class="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
+					Buka Rekomendasi Restock
+				</a>
+			</div>
+
+			if len(v.RestockPlans) == 0 {
+				@components.EmptyState("Belum ada rencana restock tersimpan.", "Buat Rencana Restock", "/restock")
+			} else {
+				<div class="hidden md:block overflow-x-auto rounded-lg border border-border-subtle bg-surface">
+					<table class="w-full border-collapse text-left text-sm">
+						<thead>
+							<tr class="bg-surface-subtle border-b border-border-subtle text-xs font-semibold text-ink-muted">
+								<th scope="col" class="py-3 px-4">No. Dokumen</th>
+								<th scope="col" class="py-3 px-4">Tanggal</th>
+								<th scope="col" class="py-3 px-4">Jalur Belanja</th>
+								<th scope="col" class="py-3 px-4 text-right">Jumlah Item</th>
+								<th scope="col" class="py-3 px-4 text-right">Estimasi Total</th>
+								<th scope="col" class="py-3 px-4">Status</th>
+								<th scope="col" class="py-3 px-4 text-right">Aksi</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border-subtle">
+							for _, plan := range v.RestockPlans {
+								<tr class="hover:bg-surface-subtle">
+									<th scope="row" class="py-3 px-4 font-semibold text-ink tabular-nums whitespace-nowrap">{ plan.NomorDokumen }</th>
+									<td class="py-3 px-4 text-ink-muted tabular-nums whitespace-nowrap">{ plan.TanggalText }</td>
+									<td class="py-3 px-4">@components.ChannelBadge(plan.JalurBelanja)</td>
+									<td class="py-3 px-4 text-right tabular-nums">{ fmt.Sprintf("%d", plan.JumlahItem) }</td>
+									<td class="py-3 px-4 text-right font-semibold text-ink tabular-nums whitespace-nowrap">{ reportRupiah(plan.EstimasiTotalHundredths) }</td>
+									<td class="py-3 px-4">@components.PlanStatusBadge(plan.StatusRencana)</td>
+									<td class="py-3 px-4 text-right whitespace-nowrap">
+										<a
+											href={ templ.SafeURL(fmt.Sprintf("/laporan/restock/%d/pdf", plan.ID)) }
+											aria-label={ "Cetak PDF " + plan.NomorDokumen }
+											class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-action-danger px-3 text-xs font-semibold text-white hover:opacity-95 active:opacity-85"
+										>
+											@components.IconPrinter("w-4 h-4 shrink-0")
+											<span>Cetak PDF</span>
+										</a>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+
+				<div class="grid gap-3 md:hidden">
+					for _, plan := range v.RestockPlans {
+						<article class="rounded-lg border border-border-subtle bg-surface p-4 space-y-3">
+							<div class="flex items-start justify-between gap-2">
+								<div class="min-w-0">
+									<p class="text-sm font-bold text-ink tabular-nums">{ plan.NomorDokumen }</p>
+									<p class="text-xs text-ink-muted tabular-nums mt-0.5">{ plan.TanggalText }</p>
+								</div>
+								@components.PlanStatusBadge(plan.StatusRencana)
+							</div>
+							<div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-sm">
+								<div class="space-y-1">
+									@components.ChannelBadge(plan.JalurBelanja)
+									<p class="text-xs text-ink-muted tabular-nums">{ fmt.Sprintf("%d item", plan.JumlahItem) }</p>
+								</div>
+								<p class="font-bold text-ink tabular-nums">{ reportRupiah(plan.EstimasiTotalHundredths) }</p>
+							</div>
+							<a
+								href={ templ.SafeURL(fmt.Sprintf("/laporan/restock/%d/pdf", plan.ID)) }
+								aria-label={ "Cetak PDF " + plan.NomorDokumen }
+								class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-action-danger px-4 text-sm font-semibold text-white hover:opacity-95 active:opacity-85"
+							>
+								@components.IconPrinter("w-4 h-4 shrink-0")
+								<span>Cetak PDF</span>
+							</a>
+						</article>
+					}
+				</div>
+			}
+		</section>
+
+		<!-- Live Critical Snapshot Preview (Report 2 Live) -->
+		<section class="space-y-3">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-base sm:text-lg font-semibold text-ink">Rekomendasi Restock Saat Ini</h2>
+				if len(v.LiveRestock.Items) > 0 {
+					<p class="text-sm font-semibold text-ink tabular-nums">
+						Total Estimasi: { reportRupiah(v.LiveRestock.EstimasiTotalHundredths) }
+					</p>
+				}
+			</div>
+
+			if len(v.LiveRestock.Items) == 0 {
+				<div class="rounded-lg border border-border-subtle bg-surface p-6 text-center">
+					<p class="text-base font-semibold text-status-safe-text">Seluruh barang berstatus Aman.</p>
+				</div>
+			} else {
+				<div class="hidden md:block overflow-x-auto rounded-lg border border-border-subtle bg-surface">
+					<table class="w-full border-collapse text-left text-sm">
+						<thead>
+							<tr class="bg-surface-subtle border-b border-border-subtle text-xs font-semibold text-ink-muted">
+								<th scope="col" class="py-3 px-3 text-center w-12">No</th>
+								<th scope="col" class="py-3 px-3">Nama Barang &amp; Spesifikasi</th>
+								<th scope="col" class="py-3 px-3">Merek</th>
+								<th scope="col" class="py-3 px-3 text-right">Stok / Min</th>
+								<th scope="col" class="py-3 px-3 text-right">Saran Beli</th>
+								<th scope="col" class="py-3 px-3 text-right">Harga Beli Acuan</th>
+								<th scope="col" class="py-3 px-3 text-right">Estimasi Subtotal</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border-subtle">
+							for _, item := range v.LiveRestock.Items {
+								<tr class="hover:bg-surface-subtle align-top">
+									<td class="py-3 px-3 text-center tabular-nums text-ink-muted">{ fmt.Sprintf("%d", item.No) }</td>
+									<th scope="row" class="py-3 px-3 font-semibold text-ink">
+										{ item.NamaBarang }
+										if item.SpesifikasiTeknis != "" {
+											<p class="mt-0.5 text-xs font-normal text-ink-muted">{ item.SpesifikasiTeknis }</p>
+										}
+									</th>
+									<td class="py-3 px-3 text-ink">{ item.Merek }</td>
+									<td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+										{ fmt.Sprintf("%d / %d %s", item.StokSaatDicek, item.StokMinimum, item.Satuan) }
+									</td>
+									<td class="py-3 px-3 text-right font-bold text-primary tabular-nums whitespace-nowrap">
+										{ fmt.Sprintf("%d %s", item.JumlahDisarankan, item.Satuan) }
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">{ reportRupiah(item.HargaBeliAcuanHundredths) }</td>
+									<td class="py-3 px-3 text-right font-semibold text-ink tabular-nums whitespace-nowrap">{ reportRupiah(item.SubtotalEstimasiHundredths) }</td>
+								</tr>
+							}
+						</tbody>
+						<tfoot>
+							<tr class="bg-surface-subtle border-t-2 border-border-input font-bold text-ink">
+								<td colspan="4" class="py-3 px-3">TOTAL ESTIMASI BELANJA RESTOCK ({ fmt.Sprintf("%d Item", v.LiveRestock.TotalItems) })</td>
+								<td class="py-3 px-3 text-right tabular-nums">{ fmt.Sprintf("%s unit", service.FormatIntID(v.LiveRestock.TotalQty)) }</td>
+								<td class="py-3 px-3"></td>
+								<td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">{ reportRupiah(v.LiveRestock.EstimasiTotalHundredths) }</td>
+							</tr>
+						</tfoot>
+					</table>
+				</div>
+
+				<div class="grid gap-3 md:hidden">
+					for _, item := range v.LiveRestock.Items {
+						<article class="rounded-lg border border-border-subtle bg-surface p-4 space-y-2">
+							<div>
+								<p class="text-sm font-semibold text-ink leading-snug">{ item.NamaBarang }</p>
+								if item.SpesifikasiTeknis != "" {
+									<p class="text-xs text-ink-muted mt-0.5">{ item.SpesifikasiTeknis }</p>
+								}
+								<p class="text-xs text-ink-muted mt-0.5">{ item.Merek }</p>
+							</div>
+							<dl class="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2.5 text-xs">
+								<div>
+									<dt class="text-ink-muted">Stok / Min</dt>
+									<dd class="font-semibold text-ink tabular-nums mt-0.5">{ fmt.Sprintf("%d / %d %s", item.StokSaatDicek, item.StokMinimum, item.Satuan) }</dd>
+								</div>
+								<div class="text-right">
+									<dt class="text-ink-muted">Saran Beli</dt>
+									<dd class="font-bold text-primary tabular-nums mt-0.5">{ fmt.Sprintf("%d %s", item.JumlahDisarankan, item.Satuan) }</dd>
+								</div>
+								<div>
+									<dt class="text-ink-muted">Harga Beli Acuan</dt>
+									<dd class="font-medium text-ink tabular-nums mt-0.5">{ reportRupiah(item.HargaBeliAcuanHundredths) }</dd>
+								</div>
+								<div class="text-right">
+									<dt class="text-ink-muted">Estimasi Subtotal</dt>
+									<dd class="font-bold text-ink tabular-nums mt-0.5">{ reportRupiah(item.SubtotalEstimasiHundredths) }</dd>
+								</div>
+							</dl>
+						</article>
+					}
+					<div class="rounded-lg border border-border-input bg-surface-subtle p-4 flex items-center justify-between gap-3">
+						<span class="text-sm font-bold text-ink">Total Estimasi</span>
+						<span class="text-base font-bold text-ink tabular-nums">{ reportRupiah(v.LiveRestock.EstimasiTotalHundredths) }</span>
+					</div>
+				</div>
+			}
+		</section>
+	</div>
+}
+
+templ reportRecapTab(v ReportsView) {
+	<div class="space-y-4">
+		if len(v.CategoryRecap.Rows) == 0 {
+			@components.EmptyState("Belum ada kategori aktif.", "Buka Kategori & Pemasok", "/master")
+		} else {
+			<!-- Desktop & Tablet Table -->
+			<div class="hidden md:block overflow-x-auto rounded-lg border border-border-subtle bg-surface">
+				<table class="w-full border-collapse text-left text-sm">
+					<thead>
+						<tr class="bg-surface-subtle border-b border-border-subtle text-xs font-semibold text-ink-muted">
+							<th scope="col" class="py-3 px-4 text-center w-12">No</th>
+							<th scope="col" class="py-3 px-4">Kategori Barang</th>
+							<th scope="col" class="py-3 px-4 text-right">Jumlah Item</th>
+							<th scope="col" class="py-3 px-4 text-right">Item Aman</th>
+							<th scope="col" class="py-3 px-4 text-right">Item Kritis</th>
+							<th scope="col" class="py-3 px-4 text-right">Estimasi Nilai Modal</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-border-subtle">
+						for _, row := range v.CategoryRecap.Rows {
+							<tr class="hover:bg-surface-subtle">
+								<td class="py-3 px-4 text-center tabular-nums text-ink-muted">{ fmt.Sprintf("%d", row.No) }</td>
+								<th scope="row" class="py-3 px-4 font-semibold text-ink">{ row.NamaKategori }</th>
+								<td class="py-3 px-4 text-right tabular-nums">{ fmt.Sprintf("%d", row.JumlahItem) }</td>
+								<td class="py-3 px-4 text-right font-medium text-status-safe-text tabular-nums">{ fmt.Sprintf("%d", row.ItemAman) }</td>
+								<td
+									class={
+										"py-3 px-4 text-right tabular-nums",
+										templ.KV("font-semibold text-status-out-text", row.ItemKritis > 0),
+										templ.KV("text-ink-muted", row.ItemKritis == 0),
+									}
+								>
+									{ fmt.Sprintf("%d", row.ItemKritis) }
+								</td>
+								<td class="py-3 px-4 text-right font-semibold text-ink tabular-nums whitespace-nowrap">{ reportRupiah(row.EstimasiNilaiModalHundredths) }</td>
+							</tr>
+						}
+					</tbody>
+					<tfoot>
+						<tr class="bg-surface-subtle border-t-2 border-border-input font-bold text-ink">
+							<td colspan="2" class="py-3.5 px-4">TOTAL KESELURUHAN</td>
+							<td class="py-3.5 px-4 text-right tabular-nums">{ fmt.Sprintf("%d", v.CategoryRecap.TotalItems) }</td>
+							<td class="py-3.5 px-4 text-right text-status-safe-text tabular-nums">{ fmt.Sprintf("%d", v.CategoryRecap.TotalAman) }</td>
+							<td class="py-3.5 px-4 text-right text-status-out-text tabular-nums">{ fmt.Sprintf("%d", v.CategoryRecap.TotalKritis) }</td>
+							<td class="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">{ reportRupiah(v.CategoryRecap.GrandTotalCapitalHundredths) }</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+
+			<!-- Mobile Stacked Cards -->
+			<div class="grid gap-3 md:hidden">
+				for _, row := range v.CategoryRecap.Rows {
+					<article class="rounded-lg border border-border-subtle bg-surface p-4 space-y-2.5">
+						<div class="flex items-center justify-between gap-2">
+							<h2 class="text-sm font-bold text-ink">{ row.NamaKategori }</h2>
+							<span class="text-xs font-semibold text-ink-muted tabular-nums">{ fmt.Sprintf("%d item", row.JumlahItem) }</span>
+						</div>
+						<dl class="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2.5 text-xs">
+							<div>
+								<dt class="text-ink-muted">Item Aman</dt>
+								<dd class="font-semibold text-status-safe-text tabular-nums mt-0.5">{ fmt.Sprintf("%d", row.ItemAman) }</dd>
+							</div>
+							<div class="text-right">
+								<dt class="text-ink-muted">Item Kritis</dt>
+								<dd
+									class={
+										"font-semibold tabular-nums mt-0.5",
+										templ.KV("text-status-out-text", row.ItemKritis > 0),
+										templ.KV("text-ink-muted", row.ItemKritis == 0),
+									}
+								>
+									{ fmt.Sprintf("%d", row.ItemKritis) }
+								</dd>
+							</div>
+							<div class="col-span-2 flex items-center justify-between border-t border-border-subtle pt-2">
+								<dt class="text-ink-muted">Estimasi Nilai Modal</dt>
+								<dd class="font-bold text-ink tabular-nums">{ reportRupiah(row.EstimasiNilaiModalHundredths) }</dd>
+							</div>
+						</dl>
+					</article>
+				}
+
+				<div class="rounded-lg border border-border-input bg-surface-subtle p-4 space-y-2">
+					<p class="text-sm font-bold text-ink">TOTAL KESELURUHAN</p>
+					<dl class="grid grid-cols-3 gap-2 text-xs">
+						<div>
+							<dt class="text-ink-muted">Total Item</dt>
+							<dd class="font-bold text-ink tabular-nums mt-0.5">{ fmt.Sprintf("%d", v.CategoryRecap.TotalItems) }</dd>
+						</div>
+						<div>
+							<dt class="text-ink-muted">Aman</dt>
+							<dd class="font-bold text-status-safe-text tabular-nums mt-0.5">{ fmt.Sprintf("%d", v.CategoryRecap.TotalAman) }</dd>
+						</div>
+						<div class="text-right">
+							<dt class="text-ink-muted">Kritis</dt>
+							<dd class="font-bold text-status-out-text tabular-nums mt-0.5">{ fmt.Sprintf("%d", v.CategoryRecap.TotalKritis) }</dd>
+						</div>
+					</dl>
+					<div class="flex items-center justify-between border-t border-border-subtle pt-2">
+						<span class="text-xs font-semibold text-ink-muted">Estimasi Nilai Modal</span>
+						<span class="text-base font-bold text-ink tabular-nums">{ reportRupiah(v.CategoryRecap.GrandTotalCapitalHundredths) }</span>
+					</div>
+				</div>
+			</div>
+		}
+	</div>
+}

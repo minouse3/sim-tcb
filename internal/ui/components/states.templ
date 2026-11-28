@@ -1,0 +1,50 @@
+package components
+
+templ EmptyState(message, actionLabel, actionHref string) {
+	<div class="rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 text-center space-y-3">
+		<p class="text-base font-semibold text-ink">{ message }</p>
+		if actionLabel != "" && actionHref != "" {
+			<a
+				href={ templ.SafeURL(actionHref) }
+				class="inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-primary text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90"
+			>
+				<span>{ actionLabel }</span>
+			</a>
+		}
+	</div>
+}
+
+templ LoadingState(id, message string) {
+	<p id={ id } class="htmx-indicator items-center text-sm font-medium text-ink-muted" role="status" aria-live="polite">
+		{ message }
+	</p>
+}
+
+templ ErrorState(message, retryLabel, retryHref, hxTarget string) {
+	<div role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-out-border bg-status-out-bg p-4 text-status-out-text">
+		<div class="flex items-start gap-2.5 min-w-0">
+			@IconWarning("w-5 h-5 shrink-0 mt-0.5")
+			<p class="text-sm font-medium leading-snug">{ message }</p>
+		</div>
+		if retryLabel != "" && retryHref != "" {
+			if hxTarget != "" {
+				<a
+					href={ templ.SafeURL(retryHref) }
+					hx-get={ retryHref }
+					hx-target={ hxTarget }
+					hx-swap="outerHTML"
+					class="inline-flex min-h-11 items-center justify-center rounded-md border border-status-out-border bg-surface px-3.5 text-sm font-semibold text-status-out-text hover:bg-status-out-bg active:opacity-90 shrink-0"
+				>
+					{ retryLabel }
+				</a>
+			} else {
+				<a
+					href={ templ.SafeURL(retryHref) }
+					class="inline-flex min-h-11 items-center justify-center rounded-md border border-status-out-border bg-surface px-3.5 text-sm font-semibold text-status-out-text hover:bg-status-out-bg active:opacity-90 shrink-0"
+				>
+					{ retryLabel }
+				</a>
+			}
+		}
+	</div>
+}

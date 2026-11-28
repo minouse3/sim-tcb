@@ -26,69 +26,34 @@ templ DashboardPage(summary service.DashboardSummary, flash string) {
 
 			<!-- 4 KPI Cards: tight mobile 2x2, balanced tablet 2x2, full desktop 4-col -->
 			<section aria-label="Ringkasan stok" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-				<div class="rounded-lg border border-border-subtle bg-surface p-3.5 sm:p-5">
-					<p class="text-xs sm:text-sm font-medium text-ink-muted">Total Jenis Barang</p>
-					<p class="mt-1.5 text-xl sm:text-2xl lg:text-3xl font-bold text-ink tabular-nums">
-						{ fmt.Sprintf("%d Item", summary.KPI.TotalBarang) }
-					</p>
-					<p class="mt-0.5 text-xs sm:text-sm text-ink-muted tabular-nums">
-						{ fmt.Sprintf("%d Kategori Aktif", summary.KPI.KategoriAktif) }
-					</p>
-				</div>
-
-				<div class="rounded-lg border border-border-subtle border-t-4 border-t-status-safe-border bg-surface p-3.5 sm:p-5">
-					<p class="text-xs sm:text-sm font-medium text-ink-muted">Stok Aman</p>
-					<p class="mt-1.5 text-xl sm:text-2xl lg:text-3xl font-bold text-status-safe-text tabular-nums">
-						{ fmt.Sprintf("%d Item", summary.KPI.StokAman) }
-					</p>
-					<p class="mt-0.5 text-xs sm:text-sm text-ink-muted tabular-nums">
-						{ fmt.Sprintf("%d%% dari total", summary.KPI.PersenAman) }
-					</p>
-				</div>
-
-				<div class="rounded-lg border border-border-subtle border-t-4 border-t-status-low-border bg-surface p-3.5 sm:p-5">
-					<p class="text-xs sm:text-sm font-medium text-ink-muted">Stok Menipis</p>
-					<p class="mt-1.5 text-xl sm:text-2xl lg:text-3xl font-bold text-status-low-text tabular-nums">
-						{ fmt.Sprintf("%d Item", summary.KPI.StokMenipis) }
-					</p>
-					<p class="mt-0.5 text-xs sm:text-sm text-ink-muted">
-						Perlu restock
-					</p>
-				</div>
-
-				<div class="rounded-lg border border-border-subtle border-t-4 border-t-status-out-border bg-surface p-3.5 sm:p-5">
-					<p class="text-xs sm:text-sm font-medium text-ink-muted">Stok Habis</p>
-					<p class="mt-1.5 text-xl sm:text-2xl lg:text-3xl font-bold text-status-out-text tabular-nums">
-						{ fmt.Sprintf("%d Item", summary.KPI.StokHabis) }
-					</p>
-					<p class="mt-0.5 text-xs sm:text-sm text-ink-muted">
-						Prioritas utama
-					</p>
-				</div>
+				@components.KPICard(
+					"Total Jenis Barang",
+					fmt.Sprintf("%d Item", summary.KPI.TotalBarang),
+					fmt.Sprintf("%d Kategori Aktif", summary.KPI.KategoriAktif),
+					"neutral",
+				)
+				@components.KPICard(
+					"Stok Aman",
+					fmt.Sprintf("%d Item", summary.KPI.StokAman),
+					fmt.Sprintf("%d%% dari total", summary.KPI.PersenAman),
+					"safe",
+				)
+				@components.KPICard(
+					"Stok Menipis",
+					fmt.Sprintf("%d Item", summary.KPI.StokMenipis),
+					"Perlu restock",
+					"low",
+				)
+				@components.KPICard(
+					"Stok Habis",
+					fmt.Sprintf("%d Item", summary.KPI.StokHabis),
+					"Prioritas utama",
+					"out",
+				)
 			</section>
 
 			<!-- Conditional DSS Alert Banner -->
-			if summary.KPI.TotalKritis > 0 {
-				<section
-					role="region"
-					aria-label="Peringatan stok kritis"
-					class="rounded-lg border border-status-low-border bg-banner-warn-bg p-3.5 sm:px-5 sm:py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-				>
-					<div class="flex items-start gap-2.5 text-banner-warn-text">
-						@components.IconWarning("w-5 h-5 shrink-0 mt-0.5")
-						<p class="text-sm sm:text-base font-semibold tabular-nums leading-snug">
-							{ fmt.Sprintf("%d barang menyentuh atau di bawah batas minimum stok.", summary.KPI.TotalKritis) }
-						</p>
-					</div>
-					<a
-						href="/restock"
-						class="inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-primary text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90 shrink-0"
-					>
-						@components.IconShoppingCartSimple("w-4 h-4 shrink-0")
-						<span>Buka Rekomendasi Restock</span>
-					</a>
-				</section>
-			}
+			@components.DSSAlertBanner(summary.KPI.TotalKritis)
 
 			<!-- Top-10 Priority Restock Section -->
 			<section class="rounded-lg border border-border-subtle bg-surface overflow-hidden">
@@ -210,18 +175,5 @@ templ DashboardPage(summary service.DashboardSummary, flash string) {
 }
 
 templ stockStatusBadge(status string) {
-	switch status {
-		case "Habis":
-			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-out-bg text-status-out-text border border-status-out-border/40">
-				Habis
-			</span>
-		case "Menipis":
-			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-low-bg text-status-low-text border border-status-low-border/40">
-				Menipis
-			</span>
-		default:
-			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-safe-bg text-status-safe-text border border-status-safe-border/40">
-				Aman
-			</span>
-	}
+	@components.StockStatusBadge(status)
 }
