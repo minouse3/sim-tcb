@@ -300,7 +300,7 @@ DROP TYPE IF EXISTS jenis_jalur_pemasok;
 
 Because items have no SKU codes (`UC-07`), multi-attribute search matches every whitespace-separated token typed by the Store Owner across `barang.nama_barang`, `barang.merek`, `barang.spesifikasi_teknis`, and `kategori.nama_kategori`:
 
-- **Composite Trigram GIN Index (`idx_barang_search_trgm`):** Accelerates `ILIKE '%term%'` queries such as `lampu 12w philips`, `nym 2x2.5`, or `mcb 6a`.
+- **Composite Trigram GIN Index (`idx_barang_search_trgm`):** Accelerates literal substring matching against the combined item name, brand, and specification. Search also matches tokens against the joined category name. Querying `lampu 12w philips`, `nym 2x2.5`, or `mcb 6a` requires every token to match at least one attribute.
 - **Partial Active Indexes:** `WHERE is_active = TRUE` keeps dashboard KPI counts, DSS critical filtering (`stok_terkini <= stok_minimum`), and category joins compact.
 - **History Index (`idx_riwayat_barang_waktu`):** Serves the per-item Stock & Price History drawer in descending chronological order without full table scans.
 

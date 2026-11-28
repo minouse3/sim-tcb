@@ -27,13 +27,14 @@ func TriggerToast(w http.ResponseWriter, kind, message string, closeModal bool) 
 	}
 	payload := map[string]any{
 		"showToast": map[string]string{
+			"target":  "body",
 			"kind":    kind,
 			"title":   title,
 			"message": message,
 		},
 	}
 	if closeModal {
-		payload["closeModal"] = true
+		payload["closeModal"] = map[string]string{"target": "body"}
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

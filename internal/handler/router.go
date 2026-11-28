@@ -62,7 +62,8 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 	authService := service.NewAuthService(pool)
 	dashboardService := service.NewDashboardService(pool)
 	authHandler := NewAuthHandler(authService, sessions)
-	dashboardHandler := NewDashboardHandler(dashboardService)
+	dashboardHandler := NewDashboardHandler(dashboardService, sessions)
+	itemHandler := NewItemHandler(service.NewItemService(pool), sessions)
 
 	r.Group(func(sr chi.Router) {
 		sr.Use(sessions.LoadAndSave)
@@ -88,8 +89,22 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 
 			pr.Get("/dasbor", dashboardHandler.Show)
 
-			// Upcoming module endpoints owned by Members 2-4
-			pr.Get("/barang", ModulePlaceholder("Data Stok Barang", "barang"))
+			pr.Group(func(inventory chi.Router) {
+				inventory.Use(inventoryNoStore)
+				inventory.Get("/barang", itemHandler.List)
+				inventory.Get("/barang/tambah", itemHandler.ShowForm)
+				inventory.Post("/barang", itemHandler.Save)
+				inventory.Get("/barang/{id}/ubah", itemHandler.ShowForm)
+				inventory.Put("/barang/{id}", itemHandler.Save)
+				inventory.Post("/barang/{id}/ubah", itemHandler.Save)
+				inventory.Get("/barang/{id}/nonaktifkan", itemHandler.ShowDeactivate)
+				inventory.Delete("/barang/{id}", itemHandler.Deactivate)
+				inventory.Post("/barang/{id}/nonaktifkan", itemHandler.Deactivate)
+				inventory.Get("/barang/{id}/ubah-stok", itemHandler.ShowQuickUpdate)
+				inventory.Post("/barang/{id}/ubah-stok", itemHandler.QuickUpdate)
+				inventory.Get("/barang/{id}/riwayat", itemHandler.History)
+			})
+
 			pr.Get("/restock", ModulePlaceholder("Rekomendasi Restock", "restock"))
 			pr.Get("/laporan", ModulePlaceholder("Laporan Stok", "laporan"))
 			pr.Get("/master", ModulePlaceholder("Kategori & Pemasok", "master"))

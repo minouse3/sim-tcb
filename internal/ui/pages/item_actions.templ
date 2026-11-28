@@ -1,0 +1,332 @@
+package pages
+
+import "sim-tcb/internal/ui/layout"
+
+templ ItemForm(v ItemFormView, modal bool) {
+	if v.ID > 0 {
+		@itemActionShell("Edit Barang", v.ReturnURL, modal, false) {
+			@itemFormBody(v, modal)
+		}
+	} else {
+		@itemActionShell("Tambah Barang", v.ReturnURL, modal, false) {
+			@itemFormBody(v, modal)
+		}
+	}
+}
+
+templ itemFormBody(v ItemFormView, modal bool) {
+	@itemError(v.Error)
+	if len(v.Categories) == 0 {
+		<p class="mb-4 rounded-md border border-status-low-border bg-banner-warn-bg px-3 py-2 text-sm font-medium text-banner-warn-text">
+			Belum ada kategori aktif.
+			<a href="/master" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Buka Kategori &amp; Pemasok</a>
+		</p>
+	}
+	<form
+		method="POST"
+		if v.ID > 0 {
+			action={ itemActionURL(itemPath(v.ID, "/ubah"), v.ReturnURL) }
+		} else {
+			action={ itemActionURL("/barang", v.ReturnURL) }
+		}
+		if modal {
+			if v.ID > 0 {
+				hx-put={ itemActionURL(itemPath(v.ID, ""), v.ReturnURL) }
+			} else {
+				hx-post={ itemActionURL("/barang", v.ReturnURL) }
+			}
+			hx-target="#modal-root"
+			hx-indicator="#item-action-loading"
+			hx-disabled-elt="find button[type='submit']"
+		}
+		class="space-y-5"
+	>
+		<fieldset class="min-w-0">
+			<legend class="mb-3 font-semibold text-ink">Identitas Barang</legend>
+			<div class="grid gap-3 sm:grid-cols-2">
+				@itemTextField("nama_barang", "Nama Barang", v.Name, "120", true)
+				@itemOptionField("id_kategori", "Kategori", "Pilih Kategori", v.Category, v.Categories, true)
+				@itemTextField("merek", "Merek", v.Brand, "60", true)
+				@itemTextField("spesifikasi_teknis", "Spesifikasi Teknis", v.Spec, "120", true)
+				<div>
+					<label for="satuan" class="mb-1.5 block text-sm font-medium text-ink">Satuan</label>
+					<select id="satuan" name="satuan" required class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink">
+						for _, unit := range []string{"pcs", "meter", "roll", "pack", "batang"} {
+							<option value={ unit } selected?={ v.Unit == unit }>{ unit }</option>
+						}
+					</select>
+				</div>
+				@itemOptionField("id_pemasok_utama", "Pemasok Utama", "Tanpa Pemasok", v.Supplier, v.Suppliers, false)
+			</div>
+		</fieldset>
+		<fieldset class="min-w-0 border-t border-border-subtle pt-4">
+			<legend class="pr-2 font-semibold text-ink">Harga</legend>
+			<div class="grid gap-3 sm:grid-cols-2">
+				@itemPriceField("harga_beli", "Harga Beli (Rp)", v.BuyPrice, true)
+				@itemPriceField("harga_jual", "Harga Jual (Rp)", v.SellPrice, true)
+			</div>
+		</fieldset>
+		<fieldset class="min-w-0 border-t border-border-subtle pt-4">
+			<legend class="pr-2 font-semibold text-ink">Stok</legend>
+			<div class="grid gap-3 sm:grid-cols-3">
+				@itemStockField("stok_terkini", "Stok Terkini", v.Stock, false)
+				@itemStockField("stok_minimum", "Batas Minimum", v.Minimum, false)
+				@itemStockField("stok_target", "Stok Target", v.Target, false)
+			</div>
+		</fieldset>
+		<div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
+			if v.ID > 0 {
+				if modal {
+					@itemDialogLink(itemActionURL(itemPath(v.ID, "/nonaktifkan"), v.ReturnURL), "Nonaktifkan", "item-deactivate", v.Name, "inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-status-out-text underline underline-offset-2 hover:bg-status-out-bg")
+				} else {
+					<a href={ templ.SafeURL(itemActionURL(itemPath(v.ID, "/nonaktifkan"), v.ReturnURL)) } class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-status-out-text underline underline-offset-2 hover:bg-status-out-bg">Nonaktifkan</a>
+				}
+			}
+			<div class="ml-auto">
+				@itemActionButtons("Simpan", v.ReturnURL, modal, false, len(v.Categories) == 0)
+			</div>
+		</div>
+	</form>
+}
+
+templ QuickUpdate(v QuickUpdateView, modal bool) {
+	@itemActionShell("Ubah Stok", v.ReturnURL, modal, false) {
+		@itemActionIdentity(v.Item)
+		<p class="mb-4 text-sm font-medium text-ink-muted tabular-nums">Stok saat ini { v.Item.Stock } { v.Item.Unit }</p>
+		@itemError(v.Error)
+		<form
+			method="POST"
+			action={ itemActionURL(itemPath(v.Item.ID, "/ubah-stok"), v.ReturnURL) }
+			if modal {
+				hx-post={ itemActionURL(itemPath(v.Item.ID, "/ubah-stok"), v.ReturnURL) }
+				hx-target="#modal-root"
+				hx-indicator="#item-action-loading"
+				hx-disabled-elt="find button[type='submit']"
+			}
+			class="space-y-4"
+		>
+			@itemStockField("stok_terkini", "Stok Terkini", v.Stock, true)
+			<div>
+				<label for="jenis_pembaruan" class="mb-1.5 block text-sm font-medium text-ink">Jenis Pembaruan</label>
+				<select id="jenis_pembaruan" name="jenis_pembaruan" required class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink">
+					for _, kind := range []string{"Pengecekan Fisik", "Penerimaan Restock", "Koreksi Manual"} {
+						<option value={ kind } selected?={ v.UpdateType == kind }>{ kind }</option>
+					}
+				</select>
+			</div>
+			@itemPriceField("harga_beli_terbaru", "Harga Beli Terbaru (Rp, opsional)", v.BuyPrice, false)
+			<div>
+				<label for="catatan" class="mb-1.5 block text-sm font-medium text-ink">Catatan (opsional)</label>
+				<textarea id="catatan" name="catatan" rows="2" class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink">{ v.Note }</textarea>
+			</div>
+			@itemActionButtons("Simpan", v.ReturnURL, modal, false, false)
+		</form>
+	}
+}
+
+templ ItemDeactivate(v ItemDeactivateView, modal bool) {
+	@itemActionShell("Nonaktifkan Barang", v.ReturnURL, modal, false) {
+		@itemActionIdentity(v.Item)
+		<p class="mb-4 text-sm text-ink-muted">Barang akan disembunyikan dari daftar stok aktif. Riwayat stok tetap tersimpan.</p>
+		@itemError(v.Error)
+		<form
+			method="POST"
+			action={ itemActionURL(itemPath(v.Item.ID, "/nonaktifkan"), v.ReturnURL) }
+			if modal {
+				hx-delete={ itemActionURL(itemPath(v.Item.ID, ""), v.ReturnURL) }
+				hx-target="#modal-root"
+				hx-indicator="#item-action-loading"
+				hx-disabled-elt="find button[type='submit']"
+			}
+		>
+			@itemActionButtons("Nonaktifkan Barang", v.ReturnURL, modal, true, false)
+		</form>
+	}
+}
+
+templ ItemHistory(v ItemHistoryView, modal bool) {
+	@itemActionShell("Riwayat Stok dan Harga Beli", v.ReturnURL, modal, true) {
+		@itemActionIdentity(v.Item)
+		if v.Error != "" {
+			@itemError(v.Error)
+			if modal {
+				@itemDialogLink(itemActionURL(itemPath(v.Item.ID, "/riwayat"), v.ReturnURL), "Coba Lagi", "item-history-retry", v.Item.Name, "inline-flex min-h-11 items-center rounded-md border border-border-input px-4 text-sm font-semibold text-ink hover:bg-surface-subtle")
+			} else {
+				<a href={ templ.SafeURL(itemActionURL(itemPath(v.Item.ID, "/riwayat"), v.ReturnURL)) } class="inline-flex min-h-11 items-center rounded-md border border-border-input px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Coba Lagi</a>
+			}
+		} else if len(v.Entries) == 0 {
+			<div class="rounded-md border border-border-subtle bg-surface-subtle p-4">
+				<p class="font-medium text-ink">Belum ada riwayat pembaruan stok.</p>
+				if modal {
+					@itemDialogLink(itemActionURL(itemPath(v.Item.ID, "/ubah-stok"), v.ReturnURL), "Ubah Stok", "item-history-stock", v.Item.Name, "mt-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover")
+				} else {
+					<a href={ templ.SafeURL(itemActionURL(itemPath(v.Item.ID, "/ubah-stok"), v.ReturnURL)) } class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover">Ubah Stok</a>
+				}
+			</div>
+		} else {
+			<ol class="divide-y divide-border-subtle border-y border-border-subtle">
+				for _, entry := range v.Entries {
+					<li class="space-y-2 py-3">
+						<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+							<p class="font-semibold text-ink">{ entry.Type }</p>
+							<p class="text-sm text-ink-muted tabular-nums">{ entry.At }</p>
+						</div>
+						<dl class="grid gap-1 text-sm sm:grid-cols-2">
+							<div class="flex flex-wrap items-baseline gap-x-2">
+								<dt class="text-ink-muted">Stok</dt>
+								<dd class="font-medium text-ink tabular-nums">Dari { entry.Before } menjadi { entry.After } { v.Item.Unit }</dd>
+							</div>
+							<div class="flex flex-wrap items-baseline gap-x-2">
+								<dt class="text-ink-muted">Harga Beli</dt>
+								<dd class="font-medium text-ink tabular-nums">{ itemRupiah(entry.BuyPrice) }</dd>
+							</div>
+						</dl>
+						if entry.Note != "" {
+							<p class="whitespace-pre-wrap text-sm text-ink-muted wrap-anywhere">{ entry.Note }</p>
+						}
+					</li>
+				}
+			</ol>
+		}
+	}
+}
+
+templ ItemActionError(message, returnURL string, modal bool) {
+	@itemActionShell("Data Barang", returnURL, modal, false) {
+		@itemError(message)
+	}
+}
+
+templ itemActionShell(title, returnURL string, modal, drawer bool) {
+	if modal {
+		<dialog
+			data-item-dialog
+			aria-labelledby="item-dialog-heading"
+			aria-modal="true"
+			class={ "item-dialog rounded-t-lg border border-border-subtle bg-surface text-ink sm:rounded-lg", templ.KV("item-history-drawer", drawer) }
+		>
+			<div class="p-4 sm:p-6">
+				<header class="mb-4 flex items-start justify-between gap-3">
+					<h2 id="item-dialog-heading" tabindex="-1" class="pt-2 text-lg font-bold leading-snug text-ink">{ title }</h2>
+					<button type="button" data-close-modal class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle">Tutup</button>
+				</header>
+				<p id="item-action-loading" class="htmx-indicator mb-3 text-sm font-medium text-ink-muted" role="status">Memproses data barang...</p>
+				<p role="alert" data-item-network-error tabindex="-1" hidden class="mb-4 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">Koneksi bermasalah. Coba lagi.</p>
+				{ children... }
+				<div data-item-toast-root aria-live="polite" aria-atomic="false" class="pointer-events-none fixed top-16 right-3 z-50 flex w-[calc(100vw-1.5rem)] max-w-sm flex-col gap-2 md:right-4"></div>
+			</div>
+		</dialog>
+	} else {
+		@layout.AppShell(title, "barang") {
+			<section class="max-w-2xl space-y-4" hx-history="false">
+				<header class="flex flex-wrap items-center justify-between gap-2">
+					<h1 class="text-xl font-bold leading-tight text-ink md:text-2xl">{ title }</h1>
+					<a href={ templ.SafeURL(returnURL) } class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover">Kembali</a>
+				</header>
+				<div class="rounded-lg border border-border-subtle bg-surface p-4 sm:p-6">
+					{ children... }
+				</div>
+			</section>
+		}
+	}
+}
+
+templ itemActionIdentity(item ItemRow) {
+	<div class="mb-3 wrap-anywhere">
+		<p class="font-semibold text-ink">{ item.Name }</p>
+		<p class="text-sm text-ink-muted">{ item.Spec }</p>
+	</div>
+}
+
+templ itemError(message string) {
+	if message != "" {
+		<p role="alert" data-item-dialog-error tabindex="-1" class="mb-4 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">{ message }</p>
+	}
+}
+
+templ itemActionButtons(label, returnURL string, modal, danger, disabled bool) {
+	<div class="flex flex-wrap justify-end gap-2">
+		if modal {
+			<button type="button" data-close-modal class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Batal</button>
+		} else {
+			<a href={ templ.SafeURL(returnURL) } class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Batal</a>
+		}
+		<button
+			type="submit"
+			disabled?={ disabled }
+			class={
+				"min-h-11 rounded-md px-4 text-sm font-semibold text-white active:opacity-90 disabled:opacity-60",
+				templ.KV("bg-action-danger hover:bg-status-out-text", danger),
+				templ.KV("bg-primary hover:bg-primary-hover", !danger),
+			}
+		>{ label }</button>
+	</div>
+}
+
+templ itemTextField(name, label, value, maximum string, required bool) {
+	<div class="min-w-0">
+		<label for={ name } class="mb-1.5 block text-sm font-medium text-ink">{ label }</label>
+		<input
+			id={ name }
+			name={ name }
+			type="text"
+			value={ value }
+			maxlength={ maximum }
+			required?={ required }
+			class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+		/>
+	</div>
+}
+
+templ itemOptionField(name, label, empty, value string, options []ItemOption, required bool) {
+	<div class="min-w-0">
+		<label for={ name } class="mb-1.5 block text-sm font-medium text-ink">{ label }</label>
+		<select id={ name } name={ name } required?={ required } class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink">
+			<option value="">{ empty }</option>
+			for _, option := range options {
+				<option value={ itemNumber(option.ID) } selected?={ value == itemNumber(option.ID) }>{ option.Name }</option>
+			}
+		</select>
+	</div>
+}
+
+templ itemPriceField(name, label, value string, required bool) {
+	<div class="min-w-0">
+		<label for={ name } class="mb-1.5 block text-sm font-medium text-ink">{ label }</label>
+		<input
+			id={ name }
+			name={ name }
+			type="text"
+			inputmode="decimal"
+			value={ value }
+			required?={ required }
+			class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink tabular-nums"
+		/>
+	</div>
+}
+
+templ itemStockField(name, label, value string, stepper bool) {
+	<div class="min-w-0">
+		<label for={ name } class="mb-1.5 block text-sm font-medium text-ink">{ label }</label>
+		<div class="flex gap-2" if stepper { data-stock-stepper }>
+			if stepper {
+				<button type="button" data-stock-step="down" hidden class="min-h-11 min-w-11 shrink-0 rounded-md border border-border-input bg-surface text-lg font-semibold text-ink hover:bg-surface-subtle disabled:opacity-60" aria-label="Kurangi stok satu">−</button>
+			}
+			<input
+				id={ name }
+				name={ name }
+				type="number"
+				inputmode="numeric"
+				min="0"
+				max="2147483647"
+				step="1"
+				value={ value }
+				required
+				class="w-full min-h-11 min-w-0 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink tabular-nums"
+			/>
+			if stepper {
+				<button type="button" data-stock-step="up" hidden class="min-h-11 min-w-11 shrink-0 rounded-md border border-border-input bg-surface text-lg font-semibold text-ink hover:bg-surface-subtle disabled:opacity-60" aria-label="Tambah stok satu">+</button>
+			}
+		</div>
+	</div>
+}

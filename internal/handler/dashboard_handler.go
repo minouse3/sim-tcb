@@ -4,16 +4,19 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/alexedwards/scs/v2"
+
 	"sim-tcb/internal/service"
 	"sim-tcb/internal/ui/pages"
 )
 
 type DashboardHandler struct {
 	dashboardService *service.DashboardService
+	sessions         *scs.SessionManager
 }
 
-func NewDashboardHandler(dashboardService *service.DashboardService) *DashboardHandler {
-	return &DashboardHandler{dashboardService: dashboardService}
+func NewDashboardHandler(dashboardService *service.DashboardService, sessions *scs.SessionManager) *DashboardHandler {
+	return &DashboardHandler{dashboardService: dashboardService, sessions: sessions}
 }
 
 func (h *DashboardHandler) Show(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +26,8 @@ func (h *DashboardHandler) Show(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Gagal memuat ringkasan stok.", http.StatusInternalServerError)
 		return
 	}
-	Render(w, r, http.StatusOK, pages.DashboardPage(summary))
+	flash := h.sessions.PopString(r.Context(), itemFlashKey)
+	Render(w, r, http.StatusOK, pages.DashboardPage(summary, flash))
 }
 
 func ModulePlaceholder(title, activeNav string) http.HandlerFunc {

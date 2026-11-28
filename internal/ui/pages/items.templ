@@ -1,0 +1,251 @@
+package pages
+
+import "sim-tcb/internal/ui/layout"
+
+templ ItemsPage(v ItemsView) {
+	@layout.AppShell("Data Stok Barang", "barang") {
+		<section class="min-w-0 space-y-4 md:space-y-6" hx-history="false">
+			<header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<h1 id="item-page-title" tabindex="-1" class="text-xl font-bold leading-tight text-ink md:text-2xl">Data Stok Barang</h1>
+				<a
+					id="item-add-link"
+					href={ templ.SafeURL(itemActionURL("/barang/tambah", v.listURL(v.Page))) }
+					hx-get="/barang/tambah"
+					hx-target="#modal-root"
+					hx-indicator="#item-dialog-loading"
+					hx-sync="#modal-root:drop"
+					data-item-dialog-link
+					data-item-add
+					class="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90"
+				>Tambah Barang</a>
+			</header>
+			if v.Flash != "" {
+				<p
+					role="status"
+					data-flash-toast="true"
+					data-kind="success"
+					data-message={ v.Flash }
+					class="rounded-md border border-status-safe-border bg-status-safe-bg px-4 py-3 font-medium text-status-safe-text"
+				>{ v.Flash }</p>
+			}
+			@itemFilters(v)
+			<p id="item-results-loading" class="htmx-indicator items-center text-sm font-medium text-ink-muted" role="status">Memuat data barang...</p>
+			<p id="item-dialog-loading" class="htmx-indicator fixed bottom-24 right-4 z-40 items-center rounded-md border border-border-input bg-surface px-4 py-3 text-sm font-medium text-ink md:bottom-6 md:right-6" role="status">Memuat data barang...</p>
+			@ItemsResults(v)
+		</section>
+	}
+}
+
+templ itemFilters(v ItemsView) {
+	<form
+		id="item-filters"
+		method="GET"
+		action="/barang"
+		hx-get="/barang"
+		hx-target="#barang-table-container"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+		hx-sync="#item-filters:queue last"
+		hx-indicator="#item-results-loading"
+		class="grid grid-cols-2 gap-3 rounded-lg border border-border-subtle bg-surface p-4 sm:grid-cols-3 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] xl:items-end"
+	>
+		<div class="col-span-full min-w-0 xl:col-span-1">
+			<label for="item-search" class="mb-1.5 block text-sm font-semibold text-ink">Cari Barang</label>
+			<input
+				id="item-search"
+				name="q"
+				type="search"
+				value={ v.Query }
+				placeholder="Nama, merek, watt, ukuran kabel"
+				hx-get="/barang"
+				hx-trigger="input changed delay:250ms, search"
+				hx-include="closest form"
+				class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted"
+			/>
+		</div>
+		<div class="min-w-0">
+			<label for="item-filter-category" class="mb-1.5 block text-sm font-semibold text-ink">Kategori</label>
+			<select id="item-filter-category" name="kategori" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="w-full min-h-11 rounded-md border border-border-input bg-surface px-2 py-2 text-base text-ink sm:px-3">
+				<option value="">Semua Kategori</option>
+				for _, option := range v.Categories {
+					<option value={ itemNumber(option.ID) } selected?={ v.CategoryID == option.ID }>{ option.Name }</option>
+				}
+			</select>
+		</div>
+		<div class="min-w-0">
+			<label for="item-filter-status" class="mb-1.5 block text-sm font-semibold text-ink">Status</label>
+			<select id="item-filter-status" name="status" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="w-full min-h-11 rounded-md border border-border-input bg-surface px-2 py-2 text-base text-ink sm:px-3">
+				<option value="">Semua Status</option>
+				<option value="Habis" selected?={ v.Status == "Habis" }>Habis</option>
+				<option value="Menipis" selected?={ v.Status == "Menipis" }>Menipis</option>
+				<option value="Aman" selected?={ v.Status == "Aman" }>Aman</option>
+			</select>
+		</div>
+		<div class="col-span-full min-w-0 sm:col-span-1">
+			<label for="item-filter-sort" class="mb-1.5 block text-sm font-semibold text-ink">Urutkan</label>
+			<select id="item-filter-sort" name="sort" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink">
+				<option value="stok_asc" selected?={ v.Sort == "stok_asc" }>Stok Terendah</option>
+				<option value="nama_asc" selected?={ v.Sort == "nama_asc" }>Nama A-Z</option>
+				<option value="terbaru" selected?={ v.Sort == "terbaru" }>Terakhir Diperbarui</option>
+			</select>
+		</div>
+		<noscript class="col-span-full">
+			<button type="submit" class="min-h-11 w-full rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Terapkan</button>
+		</noscript>
+	</form>
+}
+
+templ ItemsResults(v ItemsView) {
+	<section id="barang-table-container" aria-label="Daftar barang" tabindex="-1" class="min-w-0 space-y-3">
+		if v.Error != "" {
+			<div role="alert" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-out-border bg-status-out-bg p-4 text-status-out-text">
+				<p class="font-medium">{ v.Error }</p>
+				@itemResultsLink(v.listURL(v.Page), "Coba Lagi")
+			</div>
+		} else if len(v.Items) == 0 {
+			<div class="space-y-2 rounded-lg border border-border-subtle bg-surface p-5">
+				if v.Query != "" || v.CategoryID > 0 || v.Status != "" {
+					<p class="font-semibold text-ink">Tidak ada barang yang cocok.</p>
+					<a href="/barang" class="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover">Atur Ulang Filter</a>
+				} else {
+					<p class="font-semibold text-ink">Belum ada data barang. Pilih Tambah Barang untuk mulai.</p>
+				}
+			</div>
+		} else {
+			<p role="status" class="text-sm font-medium text-ink-muted tabular-nums">{ v.Total } barang</p>
+			@itemResultsTable(v)
+			@itemResultsCards(v)
+			if v.Page > 1 || v.HasNext {
+				<nav class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3" aria-label="Halaman daftar barang">
+					<p class="text-sm font-medium text-ink-muted tabular-nums">Halaman { v.Page }</p>
+					<div class="flex flex-wrap gap-2">
+						if v.Page > 1 {
+							@itemResultsLink(v.listURL(v.Page-1), "Sebelumnya")
+						}
+						if v.HasNext {
+							@itemResultsLink(v.listURL(v.Page+1), "Berikutnya")
+						}
+					</div>
+				</nav>
+			}
+		}
+	</section>
+}
+
+templ itemResultsLink(path, label string) {
+	<a
+		href={ templ.SafeURL(path) }
+		hx-get={ path }
+		hx-target="#barang-table-container"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+		hx-sync="#item-filters:queue last"
+		hx-indicator="#item-results-loading"
+		data-item-page-link
+		class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle"
+	>{ label }</a>
+}
+
+templ itemResultsTable(v ItemsView) {
+	<div class="hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block">
+		<table class="w-full table-fixed border-collapse text-left text-sm">
+			<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
+				<tr>
+					<th scope="col" class="w-[21%] px-2 py-3 lg:px-3">Nama Barang &amp; Spesifikasi</th>
+					<th scope="col" class="w-[15%] px-2 py-3 lg:px-3">Kategori / Merek</th>
+					<th scope="col" class="w-[13%] px-2 py-3 text-right lg:px-3">Harga Beli</th>
+					<th scope="col" class="w-[13%] px-2 py-3 text-right lg:px-3">Harga Jual</th>
+					<th scope="col" class="w-[11%] px-2 py-3 text-right lg:px-3">Stok / Min</th>
+					<th scope="col" class="w-[11%] px-2 py-3 lg:px-3">Status</th>
+					<th scope="col" class="w-[16%] px-2 py-3 lg:px-3">Aksi</th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-border-subtle">
+				for _, item := range v.Items {
+					<tr class="align-top">
+						<th scope="row" class="px-2 py-3 font-semibold wrap-anywhere lg:px-3">
+							{ item.Name }
+							<p class="mt-0.5 font-normal text-ink-muted">{ item.Spec }</p>
+						</th>
+						<td class="px-2 py-3 wrap-anywhere lg:px-3">
+							{ item.Category }
+							<p class="mt-0.5 text-ink-muted">{ item.Brand }</p>
+						</td>
+						<td class="px-2 py-3 text-right tabular-nums wrap-anywhere lg:px-3">{ itemRupiah(item.BuyPrice) }</td>
+						<td class="px-2 py-3 text-right tabular-nums wrap-anywhere lg:px-3">
+							@itemSellPrice(item)
+						</td>
+						<td class="px-2 py-3 text-right tabular-nums wrap-anywhere lg:px-3">
+							{ item.Stock } / { item.Minimum }
+							<p class="text-ink-muted">{ item.Unit }</p>
+						</td>
+						<td class="px-2 py-3 lg:px-3">@stockStatusBadge(item.Status)</td>
+						<td class="px-2 py-2 xl:px-3">@itemRowActions(item, v.listURL(v.Page), "table")</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ itemResultsCards(v ItemsView) {
+	<div class="grid gap-3 md:hidden">
+		for _, item := range v.Items {
+			<article class="min-w-0 space-y-3 rounded-lg border border-border-subtle bg-surface p-4">
+				<header class="flex items-start justify-between gap-2">
+					<div class="min-w-0 wrap-anywhere">
+						<h2 class="font-semibold text-ink">{ item.Name }</h2>
+						<p class="text-sm text-ink-muted">{ item.Spec }</p>
+						<p class="mt-1 text-sm text-ink-muted">{ item.Category } · { item.Brand }</p>
+					</div>
+					<div class="shrink-0">@stockStatusBadge(item.Status)</div>
+				</header>
+				<dl class="space-y-1.5 border-y border-border-subtle py-3 text-sm">
+					<div class="flex items-start justify-between gap-3">
+						<dt class="text-ink-muted">Harga Beli</dt>
+						<dd class="text-right font-medium tabular-nums">{ itemRupiah(item.BuyPrice) }</dd>
+					</div>
+					<div class="flex items-start justify-between gap-3">
+						<dt class="text-ink-muted">Harga Jual</dt>
+						<dd class="text-right font-medium tabular-nums">@itemSellPrice(item)</dd>
+					</div>
+					<div class="flex items-start justify-between gap-3">
+						<dt class="text-ink-muted">Stok / Min</dt>
+						<dd class="text-right font-semibold tabular-nums">{ item.Stock } / { item.Minimum } { item.Unit }</dd>
+					</div>
+				</dl>
+				@itemRowActions(item, v.listURL(v.Page), "card")
+			</article>
+		}
+	</div>
+}
+
+templ itemSellPrice(item ItemRow) {
+	<span>{ itemRupiah(item.SellPrice) }</span>
+	if item.BelowCost {
+		<p class="mt-0.5 text-xs font-medium text-status-low-text">Di bawah harga beli</p>
+	}
+}
+
+templ itemRowActions(item ItemRow, returnURL, variant string) {
+	<div class="grid grid-cols-2 gap-2 md:gap-1">
+		@itemDialogLink(itemActionURL(itemPath(item.ID, "/ubah-stok"), returnURL), "Ubah Stok", "item-stock-"+itemNumber(item.ID)+"-"+variant, item.Name, "col-span-full inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-2 text-center text-sm font-semibold text-ink hover:bg-surface-subtle")
+		@itemDialogLink(itemActionURL(itemPath(item.ID, "/riwayat"), returnURL), "Riwayat", "item-history-"+itemNumber(item.ID)+"-"+variant, item.Name, "inline-flex min-h-11 items-center justify-center rounded-md text-center text-sm font-semibold text-primary hover:bg-surface-subtle hover:text-primary-hover md:text-xs xl:text-sm")
+		@itemDialogLink(itemActionURL(itemPath(item.ID, "/ubah"), returnURL), "Edit", "item-edit-"+itemNumber(item.ID)+"-"+variant, item.Name, "inline-flex min-h-11 items-center justify-center rounded-md text-center text-sm font-semibold text-primary hover:bg-surface-subtle hover:text-primary-hover md:text-xs xl:text-sm")
+	</div>
+}
+
+templ itemDialogLink(path, label, id, itemName, classes string) {
+	<a
+		id={ id }
+		href={ templ.SafeURL(path) }
+		hx-get={ path }
+		hx-target="#modal-root"
+		hx-sync="#modal-root:drop"
+		hx-indicator="#item-dialog-loading, #item-action-loading"
+		hx-disabled-elt="unset"
+		data-item-dialog-link
+		aria-label={ label + " " + itemName }
+		class={ classes }
+	>{ label }</a>
+}

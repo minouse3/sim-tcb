@@ -75,18 +75,26 @@ Phase 6 (Hardening/UAT) : Member 4 leads responsive/WCAG AA/keyboard/UAT audit a
 ### Member 2: Core Inventory, Multi-Attribute Search, Quick Update & History
 
 #### Phase 1 (Parallel Prep)
-- [ ] Implement `internal/domain/status.go`: pure dynamic status logic (`Habis`, `Menipis`, `Aman`) and threshold validation (`stok_terkini >= 0`, `stok_minimum >= 0`, `stok_target >= stok_minimum`) with unit tests covering all edge cases (`stok_minimum = 0`, `stok_terkini = 0`, boundary equality).
-- [ ] Draft `sqlc` queries in `internal/db/queries/barang.sql` (multi-attribute token search over `pg_trgm`, category/status filters, sorting, pagination, soft delete) and `internal/db/queries/riwayat.sql`.
+- [x] Implement `internal/domain/status.go`: pure dynamic status logic (`Habis`, `Menipis`, `Aman`) and threshold validation (`stok_terkini >= 0`, `stok_minimum >= 0`, `stok_target >= stok_minimum`) with unit tests covering all edge cases (`stok_minimum = 0`, `stok_terkini = 0`, boundary equality).
+- [x] Draft `sqlc` queries in `internal/db/queries/barang.sql` (multi-attribute token search over `pg_trgm`, category/status filters, sorting, pagination, soft delete) and `internal/db/queries/riwayat.sql`.
 
 #### Phase 2 (`UC-03` Items, `UC-07`, `UC-08`)
-- [ ] Implement `internal/service/item_service.go` (Item CRUD, multi-attribute search across `nama_barang`, `merek`, `spesifikasi_teknis`, and `nama_kategori`, soft delete, price margin warning flag when `harga_jual < harga_beli`).
-- [ ] Build `internal/handler/item_handler.go` and Screen 3 (`/barang`): live HTMX search toolbar (`250ms` debounce), category/status/sort controls, Create/Edit item modal (including mandatory `stok_minimum` and `stok_target`), desktop table, and mobile stacked card reflow.
+- [x] Implement `internal/service/item_service.go` (Item CRUD, multi-attribute search across `nama_barang`, `merek`, `spesifikasi_teknis`, and `nama_kategori`, soft delete, price margin warning flag when `harga_jual < harga_beli`).
+- [x] Build `internal/handler/item_handler.go` and Screen 3 (`/barang`): live HTMX search toolbar (`250ms` debounce), category/status/sort controls, Create/Edit item modal (including mandatory `stok_minimum` and `stok_target`), desktop table, and mobile stacked card reflow.
 
 #### Phase 3 (`UC-04`, `UC-09`)
-- [ ] Implement transactional `ItemService.QuickUpdate` (`SELECT ... FOR UPDATE` on `barang`, update `stok_terkini` and optional `harga_beli`, insert audit record into `riwayat_pembaruan_stok`, commit).
-- [ ] Build Quick Update modal (`GET/POST /barang/{id}/ubah-stok`) with 44x44px `-`/`+` step buttons, `jenis_pembaruan` selector (`Pengecekan Fisik`, `Penerimaan Restock`, `Koreksi Manual`), and optional `Harga Beli Terbaru (Rp)` field.
-- [ ] Build per-item Stock & Price History drawer (`GET /barang/{id}/riwayat`) displaying WIB timestamps, update type badge, `stok_sebelum -> stok_sesudah`, and historical purchase prices.
-- [ ] Write integration tests verifying atomic stock updates, audit log accuracy, soft-delete referential safety, and multi-attribute search performance/accuracy.
+- [x] Implement transactional `ItemService.QuickUpdate` (`SELECT ... FOR UPDATE` on `barang`, update `stok_terkini` and optional `harga_beli`, insert audit record into `riwayat_pembaruan_stok`, commit).
+- [x] Build Quick Update modal (`GET/POST /barang/{id}/ubah-stok`) with 44x44px `-`/`+` step buttons, `jenis_pembaruan` selector (`Pengecekan Fisik`, `Penerimaan Restock`, `Koreksi Manual`), and optional `Harga Beli Terbaru (Rp)` field.
+- [x] Build per-item Stock & Price History drawer (`GET /barang/{id}/riwayat`) displaying WIB timestamps, update type badge, `stok_sebelum -> stok_sesudah`, and historical purchase prices.
+- [x] Write integration tests verifying atomic stock updates, audit log accuracy, soft-delete referential safety, and multi-attribute search performance/accuracy.
+
+The PostgreSQL integration test creates a temporary database using the credentials in `TEST_DATABASE_URL`. Run it against a local development PostgreSQL instance with permission to create databases.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm app sh -c 'TEST_DATABASE_URL="$DATABASE_URL" go test -race ./internal/service -run TestItemServicePostgres'
+```
+
+For a 10,000-item search benchmark, use the same Compose command with `go test ./internal/service -run "^$" -bench BenchmarkItemSearchPostgres -benchtime=30x` after setting `TEST_DATABASE_URL`.
 
 ---
 

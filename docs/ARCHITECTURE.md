@@ -182,15 +182,20 @@ All routes except `/login`, `/static/*`, and `/healthz` are protected by `Requir
 ### 4.3 Stock Data, Search, Quick Update, and History Routes (`UC-03`, `UC-04`, `UC-07`, `UC-08`, `UC-09`)
 | Method | Path | Mode | Purpose |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/barang` | Full / HTMX | Multi-attribute search (`q`), filters (`kategori`, `status`), sort (`sort=stok_asc\|nama_asc\|terbaru`), pagination (`page`). Returns table body fragment when `HX-Target=#barang-table-container`. |
-| `GET` | `/barang/tambah` | HTMX Modal | Renders Create Item form modal |
-| `POST` | `/barang` | HTMX | Creates item with `stok_minimum` & `stok_target`, refreshes table, triggers toast |
-| `GET` | `/barang/{id}/ubah` | HTMX Modal | Renders Edit Item form modal |
-| `PUT` | `/barang/{id}` | HTMX | Updates item master attributes, refreshes row/table, triggers toast |
-| `DELETE` | `/barang/{id}` | HTMX | Soft-deletes item (`is_active = false`), refreshes table |
-| `GET` | `/barang/{id}/ubah-stok` | HTMX Modal | Renders Quick Update modal (current stock, update type, latest purchase price) |
-| `POST` | `/barang/{id}/ubah-stok` | HTMX | Atomically updates `barang` + inserts `riwayat_pembaruan_stok`, refreshes row/KPIs |
-| `GET` | `/barang/{id}/riwayat` | HTMX Drawer | Displays chronological stock and purchase price history (`riwayat_pembaruan_stok`) |
+| `GET` | `/barang` | Full / HTMX | Multi-attribute search (`q`), filters (`kategori`, `status`), sort (`sort=stok_asc\|nama_asc\|terbaru`), pagination (`page`). Returns the results fragment when `HX-Target: barang-table-container` is present. Full-page history restores load the whole page. |
+| `GET` | `/barang/tambah` | HTMX Modal / Page | Renders the create-item form |
+| `POST` | `/barang` | HTMX / Form | Creates an item with `stok_minimum` and `stok_target`, refreshes the list, and triggers a toast |
+| `GET` | `/barang/{id}/ubah` | HTMX Modal / Page | Renders the edit-item form |
+| `PUT` | `/barang/{id}` | HTMX | Updates item attributes and refreshes the results. Edits to stock or purchase price also create a `Koreksi Manual` history entry. |
+| `POST` | `/barang/{id}/ubah` | Form | Native form equivalent of `PUT /barang/{id}` |
+| `GET` | `/barang/{id}/nonaktifkan` | HTMX Modal / Page | Opens the deactivation confirmation |
+| `DELETE` | `/barang/{id}` | HTMX | Soft-deletes the item (`is_active = false`) and refreshes the results |
+| `POST` | `/barang/{id}/nonaktifkan` | Form | Native form equivalent of `DELETE /barang/{id}` |
+| `GET` | `/barang/{id}/ubah-stok` | HTMX Modal / Page | Renders the Quick Update form with the current stock, update type, and optional purchase price |
+| `POST` | `/barang/{id}/ubah-stok` | HTMX / Form | Updates stock and writes history atomically, then refreshes the inventory results or returns to the dashboard |
+| `GET` | `/barang/{id}/riwayat` | HTMX Drawer / Page | Shows stock and purchase price history newest first, including for inactive items |
+
+Item actions accept a `kembali` return URL for `/barang` with its list filters or `/dasbor`. Native submissions redirect after success. Inventory HTMX submissions refresh the results in place, and a Quick Update opened from the dashboard reloads `/dasbor` so its KPIs reflect the write.
 
 ### 4.4 DSS Restock Recommendations and Plan Lifecycle Routes (`UC-05`, `UC-10`)
 | Method | Path | Mode | Purpose |
@@ -253,9 +258,10 @@ All multi-step database writes execute inside `pgxpool.BeginTx` with `defer tx.R
 
 1. **Quick Update (`ItemService.QuickUpdate`):**
    - `SELECT ... FOR UPDATE` on `barang` to capture exact `stok_sebelum`.
-   - `UPDATE barang SET stok_terkini = $1, harga_beli = COALESCE($2, harga_beli), diperbarui_pada = NOW()`.
+   - `UPDATE barang SET stok_terkini = $1, harga_beli = COALESCE($2, harga_beli), diperbarui_pada = clock_timestamp()`.
    - `INSERT INTO riwayat_pembaruan_stok` with `stok_sebelum`, `stok_sesudah`, `jenis_pembaruan`, `harga_beli_terbaru`, `id_pengguna`.
    - Commit.
+   - Item-form edits to stock or purchase price also write a `Koreksi Manual` entry in the same transaction. The history entry records the effective purchase price, including when Quick Update leaves it unchanged.
 2. **Create Restock Plan (`RestockService.CreatePlan`):**
    - Re-fetch every selected `barang` from DB to read authoritative `stok_terkini` and `harga_beli` (preventing stale client prices).
    - Compute `subtotal_estimasi` per line and `estimasi_total_biaya` server-side.
