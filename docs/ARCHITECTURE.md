@@ -80,7 +80,8 @@ sim-tcb/
 │   │   ├── migrate.go               # Embedded migration runner
 │   │   └── seed.go                  # First-boot owner bootstrap + optional electrical demo seed
 │   ├── domain/
-│   │   ├── status.go                # Dynamic DSS status (Habis, Menipis, Aman) & suggested qty formula
+│   │   ├── status.go                # Dynamic DSS status (Habis, Menipis, Aman)
+│   │   ├── dss.go                   # Suggested qty formula, exact subtotals/totals, channel resolution
 │   │   └── format.go                # Rupiah formatting (`Rp 24.000`), WIB date helpers, doc numbers
 │   ├── service/
 │   │   ├── auth_service.go          # Login verification, change password
@@ -201,11 +202,15 @@ Item actions accept a `kembali` return URL for `/barang` with its list filters o
 | Method | Path | Mode | Purpose |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/restock` | Full / HTMX | Live DSS recommendation list (`stok_terkini <= stok_minimum`) with channel filter |
+| `POST` | `/restock/pratinjau` | HTMX OOB | Recomputes selected line subtotals, total cost, and resolved channel live |
+| `POST` | `/restock/pilih-semua` | HTMX | Toggles select-all / clear-all checkboxes while keeping edited quantities and suppliers |
 | `POST` | `/restock/rencana` | Form / HTMX | Creates `rencana_restock` + `detail_rencana_restock` with server-recomputed subtotals and total; supports `action=simpan_draf`, `action=simpan_dipesan`, or `action=simpan_dan_pdf` |
 | `GET` | `/restock/rencana` | Full / HTMX | Lists saved restock plans filtered by status (`Semua`, `Draf`, `Dipesan`, `Selesai`) |
 | `GET` | `/restock/rencana/{id}` | Full Page | Restock plan detail view with status actions and PDF download |
-| `POST` | `/restock/rencana/{id}/status` | HTMX / Form | Transitions `Draf -> Dipesan` (or cancels/deletes a `Draf`) |
-| `GET` | `/restock/rencana/{id}/terima` | HTMX Modal | Opens Restock Receiving confirmation form (editable received qty & updated `harga_beli` per item) |
+| `POST` | `/restock/rencana/{id}/status` | HTMX / Form | Transitions `Draf -> Dipesan` (`action=tandai_dipesan`) or deletes a `Draf` (`action=hapus_draf`) |
+| `GET` | `/restock/rencana/{id}/hapus` | HTMX Modal / Page | Opens confirmation dialog before deleting a `Draf` restock plan |
+| `DELETE` | `/restock/rencana/{id}` | HTMX | Deletes a `Draf` restock plan and redirects to `/restock/rencana` |
+| `GET` | `/restock/rencana/{id}/terima` | HTMX Modal / Page | Opens Restock Receiving confirmation form (editable received qty & updated `harga_beli` per item) |
 | `POST` | `/restock/rencana/{id}/terima` | HTMX / Form | Atomically receives goods: updates `barang.stok_terkini` & `harga_beli`, logs `Penerimaan Restock` in `riwayat_pembaruan_stok`, sets plan status `Selesai` |
 
 ### 4.5 Reporting and Export Routes (`UC-06`)
@@ -222,12 +227,22 @@ Item actions accept a `kembali` return URL for `/barang` with its list filters o
 | Method | Path | Mode | Purpose |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/master` | Full / HTMX | Tabbed management page for `Kategori` and `Pemasok` |
-| `POST` | `/master/kategori` | HTMX | Creates category (unique name check) |
+| `GET` | `/master/kategori/tambah` | HTMX Modal / Page | Renders create-category form |
+| `POST` | `/master/kategori` | HTMX / Form | Creates category (unique name check) |
+| `GET` | `/master/kategori/{id}/ubah` | HTMX Modal / Page | Renders edit-category form |
 | `PUT` | `/master/kategori/{id}` | HTMX | Updates category |
+| `POST` | `/master/kategori/{id}/ubah` | Form | Native form equivalent of `PUT /master/kategori/{id}` |
+| `GET` | `/master/kategori/{id}/nonaktifkan` | HTMX Modal / Page | Opens category deactivation confirmation |
 | `DELETE` | `/master/kategori/{id}` | HTMX | Soft-deletes category (blocked with clear error if active items still reference it) |
-| `POST` | `/master/pemasok` | HTMX | Creates supplier (`nama_pemasok`, `jenis_jalur`, `kontak`, `alamat_tautan`) |
+| `POST` | `/master/kategori/{id}/nonaktifkan` | Form | Native form equivalent of `DELETE /master/kategori/{id}` |
+| `GET` | `/master/pemasok/tambah` | HTMX Modal / Page | Renders create-supplier form |
+| `POST` | `/master/pemasok` | HTMX / Form | Creates supplier (`nama_pemasok`, `jenis_jalur`, `kontak`, `alamat_tautan`) |
+| `GET` | `/master/pemasok/{id}/ubah` | HTMX Modal / Page | Renders edit-supplier form |
 | `PUT` | `/master/pemasok/{id}` | HTMX | Updates supplier |
+| `POST` | `/master/pemasok/{id}/ubah` | Form | Native form equivalent of `PUT /master/pemasok/{id}` |
+| `GET` | `/master/pemasok/{id}/nonaktifkan` | HTMX Modal / Page | Opens supplier deactivation confirmation |
 | `DELETE` | `/master/pemasok/{id}` | HTMX | Soft-deletes supplier (`is_active = false`) |
+| `POST` | `/master/pemasok/{id}/nonaktifkan` | Form | Native form equivalent of `DELETE /master/pemasok/{id}` |
 
 ---
 

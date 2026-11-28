@@ -101,24 +101,30 @@ For a 10,000-item search benchmark, use the same Compose command with `go test .
 ### Member 3: Categories & Suppliers Master + DSS Restock Engine & Plan Lifecycle
 
 #### Phase 1 (Parallel Prep)
-- [ ] Implement `internal/domain/format.go`: Indonesian Rupiah formatter (`Rp 24.000` using integer/exact decimal math, never `float64`), WIB (`Asia/Jakarta`) date formatting, and restock document number generator (`RST-YYYYMMDD-XX`), with unit tests.
-- [ ] Implement pure DSS calculation helpers in `internal/domain/` (`SuggestedOrderQty = MAX(stok_target - stok_terkini, 1)`, line subtotal, plan total, channel resolution `Campuran` vs. single channel) with unit tests.
-- [ ] Draft `sqlc` queries in `internal/db/queries/kategori.sql`, `pemasok.sql`, and `restock.sql`.
+- [x] Implement `internal/domain/format.go`: Indonesian Rupiah formatter (`Rp 24.000` using integer/exact decimal math, never `float64`), WIB (`Asia/Jakarta`) date formatting, and restock document number generator (`RST-YYYYMMDD-XX`), with unit tests.
+- [x] Implement pure DSS calculation helpers in `internal/domain/` (`SuggestedOrderQty = MAX(stok_target - stok_terkini, 1)`, line subtotal, plan total, channel resolution `Campuran` vs. single channel) with unit tests.
+- [x] Draft `sqlc` queries in `internal/db/queries/kategori.sql`, `pemasok.sql`, and `restock.sql`.
 
 #### Phase 2 (`UC-03` Master Data)
-- [ ] Implement `internal/service/master_service.go` (Categories & Suppliers CRUD, unique category check, soft-delete guard rejecting deactivation of categories that still have active items).
-- [ ] Build `internal/handler/master_handler.go` and Screen 7 (`/master`: tabbed `Kategori` and `Pemasok` CRUD with modals, channel filter, and HTMX table swaps).
+- [x] Implement `internal/service/master_service.go` (Categories & Suppliers CRUD, unique category check, soft-delete guard rejecting deactivation of categories that still have active items).
+- [x] Build `internal/handler/master_handler.go` and Screen 7 (`/master`: tabbed `Kategori` and `Pemasok` CRUD with modals, channel filter, and HTMX table swaps).
 
 #### Phase 4 (`UC-05`, `UC-10`)
-- [ ] Implement `internal/service/restock_service.go`:
+- [x] Implement `internal/service/restock_service.go`:
   - `ListRecommendations`: query active items where `stok_terkini <= stok_minimum`, sorted `Habis` first, then lowest stock ratio.
   - `CreatePlan`: transactional creation of `rencana_restock` + `detail_rencana_restock`; re-fetches authoritative `stok_terkini` and `harga_beli` from DB and computes `subtotal_estimasi` and `estimasi_total_biaya` server-side.
-  - `TransitionStatus` & `DeleteDraft`: allow `Draf -> Dipesan` and deleting `Draf` plans only.
+  - `TransitionToOrdered` & `DeleteDraft`: allow `Draf -> Dipesan` and deleting `Draf` plans only.
   - `ReceivePlan`: transactional receiving with `SELECT ... FOR UPDATE` on `rencana_restock` (blocks duplicate receiving if already `Selesai`), locks each `barang`, increments `stok_terkini`, updates `harga_beli` when modified, inserts `Penerimaan Restock` records in `riwayat_pembaruan_stok`, and marks plan `Selesai`.
-- [ ] Build `internal/handler/restock_handler.go` covering `/restock`, `/restock/rencana`, `/restock/rencana/{id}`, status transitions, and receiving endpoints.
-- [ ] Build Screen 4 (`/restock`): checklist table with select-all, editable `Jumlah Beli`, per-item supplier/channel selector, Alpine.js live subtotal/total preview, `Simpan Draf`, `Simpan & Pesan`, and `Buat Daftar Belanja (PDF)` actions.
-- [ ] Build Screen 5 (`/restock/rencana` and `/restock/rencana/{id}`): status filter tabs (`Semua`, `Draf`, `Dipesan`, `Selesai`), plan detail view, and Receiving Confirmation modal (`GET/POST /restock/rencana/{id}/terima`).
-- [ ] Write integration tests covering category soft-delete guards, plan snapshots, double-receive prevention, stock increments, and `Penerimaan Restock` audit logging.
+- [x] Build `internal/handler/restock_handler.go` covering `/restock`, `/restock/rencana`, `/restock/rencana/{id}`, status transitions, and receiving endpoints.
+- [x] Build Screen 4 (`/restock`): checklist table with select-all, editable `Jumlah Beli`, per-item supplier/channel selector, live subtotal/total preview (via HTMX OOB under strict CSP), `Simpan Draf`, `Simpan & Pesan`, and `Buat Daftar Belanja (PDF)` actions.
+- [x] Build Screen 5 (`/restock/rencana` and `/restock/rencana/{id}`): status filter tabs (`Semua`, `Draf`, `Dipesan`, `Selesai`), plan detail view, and Receiving Confirmation modal (`GET/POST /restock/rencana/{id}/terima`).
+- [x] Write integration tests covering category soft-delete guards, plan snapshots, double-receive prevention, stock increments, and `Penerimaan Restock` audit logging.
+
+Run the Member 3 PostgreSQL integration tests inside Docker with:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm app sh -c 'TEST_DATABASE_URL="$DATABASE_URL" go test -race ./internal/service -run TestMasterServicePostgres && TEST_DATABASE_URL="$DATABASE_URL" go test -race ./internal/service -run TestRestockServicePostgres'
+```
 
 ---
 

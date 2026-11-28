@@ -64,6 +64,8 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 	authHandler := NewAuthHandler(authService, sessions)
 	dashboardHandler := NewDashboardHandler(dashboardService, sessions)
 	itemHandler := NewItemHandler(service.NewItemService(pool), sessions)
+	masterHandler := NewMasterHandler(service.NewMasterService(pool), sessions)
+	restockHandler := NewRestockHandler(service.NewRestockService(pool), sessions)
 
 	r.Group(func(sr chi.Router) {
 		sr.Use(sessions.LoadAndSave)
@@ -105,9 +107,9 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, sessions *scs.SessionManag
 				inventory.Get("/barang/{id}/riwayat", itemHandler.History)
 			})
 
-			pr.Get("/restock", ModulePlaceholder("Rekomendasi Restock", "restock"))
+			restockHandler.RegisterRoutes(pr)
 			pr.Get("/laporan", ModulePlaceholder("Laporan Stok", "laporan"))
-			pr.Get("/master", ModulePlaceholder("Kategori & Pemasok", "master"))
+			masterHandler.RegisterRoutes(pr)
 		})
 	})
 

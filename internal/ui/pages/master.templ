@@ -1,0 +1,756 @@
+package pages
+
+import (
+	"fmt"
+	"net/url"
+	"strconv"
+
+	"sim-tcb/internal/ui/components"
+	"sim-tcb/internal/ui/layout"
+)
+
+type MasterCategoryRow struct {
+	ID              int32
+	Name            string
+	Description     string
+	ActiveItemCount int64
+}
+
+type MasterSupplierRow struct {
+	ID            int32
+	Name          string
+	Channel       string
+	Contact       string
+	AddressOrLink string
+}
+
+type MasterView struct {
+	Tab           string
+	ChannelFilter string
+	Error         string
+	Flash         string
+	Categories    []MasterCategoryRow
+	Suppliers     []MasterSupplierRow
+}
+
+type MasterCategoryFormView struct {
+	ID          int32
+	Name        string
+	Description string
+	Error       string
+	ReturnURL   string
+}
+
+type MasterCategoryDeactivateView struct {
+	Category  MasterCategoryRow
+	Error     string
+	ReturnURL string
+}
+
+type MasterSupplierFormView struct {
+	ID            int32
+	Name          string
+	Channel       string
+	Contact       string
+	AddressOrLink string
+	ChannelFilter string
+	Error         string
+	ReturnURL     string
+}
+
+type MasterSupplierDeactivateView struct {
+	Supplier      MasterSupplierRow
+	ChannelFilter string
+	Error         string
+	ReturnURL     string
+}
+
+var masterProcurementChannels = []string{
+	"Sales Pemasok",
+	"Grosir/Distributor",
+	"Marketplace",
+}
+
+func masterTabURL(tab, channelFilter string) string {
+	q := url.Values{}
+	if tab == "pemasok" {
+		q.Set("tab", "pemasok")
+		if channelFilter != "" {
+			q.Set("jalur", channelFilter)
+		}
+	} else {
+		q.Set("tab", "kategori")
+	}
+	return "/master?" + q.Encode()
+}
+
+func masterActionURL(path, returnURL, channelFilter string) string {
+	q := url.Values{}
+	if returnURL != "" {
+		q.Set("kembali", returnURL)
+	}
+	if channelFilter != "" {
+		q.Set("jalur", channelFilter)
+	}
+	if len(q) == 0 {
+		return path
+	}
+	return path + "?" + q.Encode()
+}
+
+func masterIDText(id int32) string {
+	return strconv.FormatInt(int64(id), 10)
+}
+
+func masterCategoryPath(id int32, suffix string) string {
+	return "/master/kategori/" + masterIDText(id) + suffix
+}
+
+func masterSupplierPath(id int32, suffix string) string {
+	return "/master/pemasok/" + masterIDText(id) + suffix
+}
+
+func masterTextOrDash(value string) string {
+	if value == "" {
+		return "-"
+	}
+	return value
+}
+
+templ MasterPage(v MasterView) {
+	@layout.AppShell("Kategori & Pemasok", "master") {
+		<div class="min-w-0 space-y-4 md:space-y-6" hx-history="false">
+			if v.Flash != "" {
+				<p
+					role="status"
+					data-flash-toast="true"
+					data-kind="success"
+					data-message={ v.Flash }
+					class="rounded-md border border-status-safe-border bg-status-safe-bg px-4 py-3 font-medium text-status-safe-text"
+				>{ v.Flash }</p>
+			}
+			<p
+				id="master-dialog-loading"
+				class="htmx-indicator fixed bottom-24 right-4 z-40 items-center rounded-md border border-border-input bg-surface px-4 py-3 text-sm font-medium text-ink md:bottom-6 md:right-6"
+				role="status"
+			>Memuat data kategori dan pemasok...</p>
+			@MasterContent(v)
+		</div>
+	}
+}
+
+templ MasterContent(v MasterView) {
+	<section id="master-content" aria-label="Manajemen kategori dan pemasok" class="min-w-0 space-y-4 md:space-y-5">
+		<header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<h1 id="master-page-title" tabindex="-1" class="text-xl font-bold leading-tight text-ink md:text-2xl">
+				Kategori &amp; Pemasok
+			</h1>
+			if v.Tab == "pemasok" {
+				<a
+					id="master-add-supplier"
+					href={ templ.SafeURL(masterActionURL("/master/pemasok/tambah", masterTabURL("pemasok", v.ChannelFilter), v.ChannelFilter)) }
+					hx-get={ masterActionURL("/master/pemasok/tambah", masterTabURL("pemasok", v.ChannelFilter), v.ChannelFilter) }
+					hx-target="#modal-root"
+					hx-sync="#modal-root:drop"
+					hx-indicator="#master-dialog-loading"
+					data-item-dialog-link
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90"
+				>
+					@components.IconPlus("w-4 h-4 shrink-0")
+					<span>Tambah Pemasok</span>
+				</a>
+			} else {
+				<a
+					id="master-add-category"
+					href={ templ.SafeURL(masterActionURL("/master/kategori/tambah", masterTabURL("kategori", ""), "")) }
+					hx-get={ masterActionURL("/master/kategori/tambah", masterTabURL("kategori", ""), "") }
+					hx-target="#modal-root"
+					hx-sync="#modal-root:drop"
+					hx-indicator="#master-dialog-loading"
+					data-item-dialog-link
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90"
+				>
+					@components.IconPlus("w-4 h-4 shrink-0")
+					<span>Tambah Kategori</span>
+				</a>
+			}
+		</header>
+
+		<div class="flex flex-col gap-3 border-b border-border-subtle sm:flex-row sm:items-center sm:justify-between">
+			<nav aria-label="Tab kategori dan pemasok" class="flex gap-1">
+				@masterTabLink("Kategori", masterTabURL("kategori", ""), v.Tab != "pemasok")
+				@masterTabLink("Pemasok", masterTabURL("pemasok", v.ChannelFilter), v.Tab == "pemasok")
+			</nav>
+			<p id="master-loading" class="htmx-indicator items-center pb-2 text-sm font-medium text-ink-muted" role="status">
+				Memuat data...
+			</p>
+		</div>
+
+		if v.Error != "" {
+			<div role="alert" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-out-border bg-status-out-bg p-4 text-status-out-text">
+				<p class="font-medium">{ v.Error }</p>
+				<a
+					href={ templ.SafeURL(masterTabURL(v.Tab, v.ChannelFilter)) }
+					hx-get={ masterTabURL(v.Tab, v.ChannelFilter) }
+					hx-target="#master-content"
+					hx-swap="outerHTML"
+					class="inline-flex min-h-11 items-center justify-center rounded-md border border-status-out-border bg-surface px-4 text-sm font-semibold text-status-out-text hover:bg-surface-subtle"
+				>Coba Lagi</a>
+			</div>
+		} else if v.Tab == "pemasok" {
+			@masterSuppliersSection(v)
+		} else {
+			@masterCategoriesSection(v)
+		}
+	</section>
+}
+
+templ masterTabLink(label, href string, active bool) {
+	if active {
+		<a
+			href={ templ.SafeURL(href) }
+			hx-get={ href }
+			hx-target="#master-content"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#master-loading"
+			aria-current="page"
+			class="inline-flex min-h-11 items-center border-b-2 border-primary px-4 text-sm font-semibold text-primary"
+		>{ label }</a>
+	} else {
+		<a
+			href={ templ.SafeURL(href) }
+			hx-get={ href }
+			hx-target="#master-content"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#master-loading"
+			class="inline-flex min-h-11 items-center border-b-2 border-transparent px-4 text-sm font-medium text-ink-muted hover:text-ink"
+		>{ label }</a>
+	}
+}
+
+templ masterCategoriesSection(v MasterView) {
+	if len(v.Categories) == 0 {
+		<div class="space-y-3 rounded-lg border border-border-subtle bg-surface p-6">
+			<p class="font-semibold text-ink">Belum ada kategori barang aktif.</p>
+			<a
+				href={ templ.SafeURL(masterActionURL("/master/kategori/tambah", masterTabURL("kategori", ""), "")) }
+				hx-get={ masterActionURL("/master/kategori/tambah", masterTabURL("kategori", ""), "") }
+				hx-target="#modal-root"
+				hx-sync="#modal-root:drop"
+				hx-indicator="#master-dialog-loading"
+				data-item-dialog-link
+				class="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
+			>Tambah Kategori</a>
+		</div>
+	} else {
+		<p role="status" class="text-sm font-medium text-ink-muted tabular-nums">{ len(v.Categories) } kategori aktif</p>
+
+		<!-- Desktop & Tablet Table (>= 768px) -->
+		<div class="hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block">
+			<table class="w-full table-fixed border-collapse text-left text-sm">
+				<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
+					<tr>
+						<th scope="col" class="w-[26%] px-4 py-3">Nama Kategori</th>
+						<th scope="col" class="w-[38%] px-4 py-3">Deskripsi</th>
+						<th scope="col" class="w-[16%] px-4 py-3 text-right">Jumlah Barang Aktif</th>
+						<th scope="col" class="w-[20%] px-4 py-3 text-right">Aksi</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-border-subtle">
+					for _, cat := range v.Categories {
+						<tr class="align-top hover:bg-surface-subtle">
+							<th scope="row" class="px-4 py-3 font-semibold text-ink wrap-anywhere">{ cat.Name }</th>
+							<td class="px-4 py-3 text-ink-muted wrap-anywhere">{ masterTextOrDash(cat.Description) }</td>
+							<td class="px-4 py-3 text-right font-medium text-ink tabular-nums whitespace-nowrap">
+								{ fmt.Sprintf("%d barang", cat.ActiveItemCount) }
+							</td>
+							<td class="px-4 py-2 text-right">
+								@masterCategoryActions(cat, "table")
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+
+		<!-- Mobile Stacked Cards (< 768px) -->
+		<div class="grid gap-3 md:hidden">
+			for _, cat := range v.Categories {
+				<article class="min-w-0 space-y-3 rounded-lg border border-border-subtle bg-surface p-4">
+					<div class="flex items-start justify-between gap-2">
+						<div class="min-w-0 wrap-anywhere">
+							<h2 class="font-semibold text-ink">{ cat.Name }</h2>
+							<p class="mt-0.5 text-sm text-ink-muted">{ masterTextOrDash(cat.Description) }</p>
+						</div>
+						<span class="shrink-0 rounded border border-border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink tabular-nums">
+							{ fmt.Sprintf("%d barang", cat.ActiveItemCount) }
+						</span>
+					</div>
+					@masterCategoryActions(cat, "card")
+				</article>
+			}
+		</div>
+	}
+}
+
+templ masterCategoryActions(cat MasterCategoryRow, variant string) {
+	<div class="flex flex-wrap justify-end gap-2">
+		@masterDialogLink(
+			masterActionURL(masterCategoryPath(cat.ID, "/ubah"), masterTabURL("kategori", ""), ""),
+			"Edit",
+			"master-cat-edit-"+masterIDText(cat.ID)+"-"+variant,
+			"Edit kategori "+cat.Name,
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle",
+		)
+		@masterDialogLink(
+			masterActionURL(masterCategoryPath(cat.ID, "/nonaktifkan"), masterTabURL("kategori", ""), ""),
+			"Nonaktifkan",
+			"master-cat-deactivate-"+masterIDText(cat.ID)+"-"+variant,
+			"Nonaktifkan kategori "+cat.Name,
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text hover:bg-status-out-bg",
+		)
+	</div>
+}
+
+templ masterSuppliersSection(v MasterView) {
+	<form
+		id="master-supplier-filter-form"
+		method="GET"
+		action="/master"
+		hx-get="/master"
+		hx-target="#master-content"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+		hx-indicator="#master-loading"
+		class="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 sm:flex-row sm:items-end sm:justify-between"
+	>
+		<input type="hidden" name="tab" value="pemasok"/>
+		<div class="min-w-0 sm:w-72">
+			<label for="master-supplier-channel" class="mb-1.5 block text-sm font-semibold text-ink">Filter Jenis Jalur</label>
+			<select
+				id="master-supplier-channel"
+				name="jalur"
+				hx-get="/master"
+				hx-trigger="change"
+				hx-include="closest form"
+				hx-target="#master-content"
+				hx-swap="outerHTML"
+				hx-push-url="true"
+				hx-indicator="#master-loading"
+				class="h-11 w-full truncate rounded-md border border-border-input bg-surface px-3 text-base text-ink"
+			>
+				<option value="">Semua Jalur</option>
+				for _, ch := range masterProcurementChannels {
+					<option value={ ch } selected?={ v.ChannelFilter == ch }>{ ch }</option>
+				}
+			</select>
+		</div>
+		<noscript>
+			<button type="submit" class="min-h-11 rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Terapkan</button>
+		</noscript>
+		<p role="status" class="text-sm font-medium text-ink-muted tabular-nums">{ len(v.Suppliers) } pemasok aktif</p>
+	</form>
+
+	if len(v.Suppliers) == 0 {
+		<div class="space-y-3 rounded-lg border border-border-subtle bg-surface p-6">
+			if v.ChannelFilter != "" {
+				<p class="font-semibold text-ink">Tidak ada pemasok pada jalur ini.</p>
+				<a
+					href="/master?tab=pemasok"
+					hx-get="/master?tab=pemasok"
+					hx-target="#master-content"
+					hx-swap="outerHTML"
+					hx-push-url="true"
+					class="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+				>Atur Ulang Filter</a>
+			} else {
+				<p class="font-semibold text-ink">Belum ada pemasok aktif.</p>
+				<a
+					href={ templ.SafeURL(masterActionURL("/master/pemasok/tambah", masterTabURL("pemasok", ""), "")) }
+					hx-get={ masterActionURL("/master/pemasok/tambah", masterTabURL("pemasok", ""), "") }
+					hx-target="#modal-root"
+					hx-sync="#modal-root:drop"
+					hx-indicator="#master-dialog-loading"
+					data-item-dialog-link
+					class="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
+				>Tambah Pemasok</a>
+			}
+		</div>
+	} else {
+		<!-- Desktop & Tablet Table (>= 768px) -->
+		<div class="hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block">
+			<table class="w-full table-fixed border-collapse text-left text-sm">
+				<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
+					<tr>
+						<th scope="col" class="w-[22%] px-4 py-3">Nama Pemasok</th>
+						<th scope="col" class="w-[18%] px-4 py-3">Jenis Jalur</th>
+						<th scope="col" class="w-[18%] px-4 py-3">Kontak</th>
+						<th scope="col" class="w-[22%] px-4 py-3">Alamat / Tautan</th>
+						<th scope="col" class="w-[20%] px-4 py-3 text-right">Aksi</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-border-subtle">
+					for _, sup := range v.Suppliers {
+						<tr class="align-top hover:bg-surface-subtle">
+							<th scope="row" class="px-4 py-3 font-semibold text-ink wrap-anywhere">{ sup.Name }</th>
+							<td class="px-4 py-3">@masterChannelBadge(sup.Channel)</td>
+							<td class="px-4 py-3 text-ink-muted wrap-anywhere">{ masterTextOrDash(sup.Contact) }</td>
+							<td class="px-4 py-3 text-ink-muted wrap-anywhere">{ masterTextOrDash(sup.AddressOrLink) }</td>
+							<td class="px-4 py-2 text-right">
+								@masterSupplierActions(sup, v.ChannelFilter, "table")
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+
+		<!-- Mobile Stacked Cards (< 768px) -->
+		<div class="grid gap-3 md:hidden">
+			for _, sup := range v.Suppliers {
+				<article class="min-w-0 space-y-3 rounded-lg border border-border-subtle bg-surface p-4">
+					<header class="flex items-start justify-between gap-2">
+						<h2 class="min-w-0 font-semibold text-ink wrap-anywhere">{ sup.Name }</h2>
+						<div class="shrink-0">@masterChannelBadge(sup.Channel)</div>
+					</header>
+					<dl class="space-y-1.5 border-y border-border-subtle py-3 text-sm">
+						<div class="flex items-start justify-between gap-3">
+							<dt class="shrink-0 text-ink-muted">Kontak</dt>
+							<dd class="text-right text-ink wrap-anywhere">{ masterTextOrDash(sup.Contact) }</dd>
+						</div>
+						<div class="flex items-start justify-between gap-3">
+							<dt class="shrink-0 text-ink-muted">Alamat / Tautan</dt>
+							<dd class="text-right text-ink wrap-anywhere">{ masterTextOrDash(sup.AddressOrLink) }</dd>
+						</div>
+					</dl>
+					@masterSupplierActions(sup, v.ChannelFilter, "card")
+				</article>
+			}
+		</div>
+	}
+}
+
+templ masterSupplierActions(sup MasterSupplierRow, channelFilter, variant string) {
+	<div class="flex flex-wrap justify-end gap-2">
+		@masterDialogLink(
+			masterActionURL(masterSupplierPath(sup.ID, "/ubah"), masterTabURL("pemasok", channelFilter), channelFilter),
+			"Edit",
+			"master-sup-edit-"+masterIDText(sup.ID)+"-"+variant,
+			"Edit pemasok "+sup.Name,
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle",
+		)
+		@masterDialogLink(
+			masterActionURL(masterSupplierPath(sup.ID, "/nonaktifkan"), masterTabURL("pemasok", channelFilter), channelFilter),
+			"Nonaktifkan",
+			"master-sup-deactivate-"+masterIDText(sup.ID)+"-"+variant,
+			"Nonaktifkan pemasok "+sup.Name,
+			"inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-3 text-sm font-semibold text-status-out-text hover:bg-status-out-bg",
+		)
+	</div>
+}
+
+templ masterChannelBadge(channel string) {
+	switch channel {
+		case "Sales Pemasok":
+			<span class="inline-flex items-center rounded border border-status-low-border/40 bg-status-low-bg px-2.5 py-0.5 text-xs font-semibold text-status-low-text whitespace-nowrap">
+				Sales Pemasok
+			</span>
+		case "Grosir/Distributor":
+			<span class="inline-flex items-center rounded border border-status-safe-border/40 bg-status-safe-bg px-2.5 py-0.5 text-xs font-semibold text-status-safe-text whitespace-nowrap">
+				Grosir/Distributor
+			</span>
+		default:
+			<span class="inline-flex items-center rounded border border-border-input/40 bg-status-draft-bg px-2.5 py-0.5 text-xs font-semibold text-status-draft-text whitespace-nowrap">
+				{ channel }
+			</span>
+	}
+}
+
+templ masterDialogLink(path, label, id, ariaLabel, classes string) {
+	<a
+		id={ id }
+		href={ templ.SafeURL(path) }
+		hx-get={ path }
+		hx-target="#modal-root"
+		hx-sync="#modal-root:drop"
+		hx-indicator="#master-dialog-loading, #master-action-loading"
+		hx-disabled-elt="unset"
+		data-item-dialog-link
+		aria-label={ ariaLabel }
+		class={ classes }
+	>{ label }</a>
+}
+
+templ MasterCategoryForm(v MasterCategoryFormView, modal bool) {
+	if v.ID > 0 {
+		@masterActionShell("Edit Kategori", v.ReturnURL, modal) {
+			@masterCategoryFormBody(v, modal)
+		}
+	} else {
+		@masterActionShell("Tambah Kategori", v.ReturnURL, modal) {
+			@masterCategoryFormBody(v, modal)
+		}
+	}
+}
+
+templ masterCategoryFormBody(v MasterCategoryFormView, modal bool) {
+	@masterModalError(v.Error)
+	<form
+		method="POST"
+		if v.ID > 0 {
+			action={ masterActionURL(masterCategoryPath(v.ID, "/ubah"), v.ReturnURL, "") }
+		} else {
+			action={ masterActionURL("/master/kategori", v.ReturnURL, "") }
+		}
+		if modal {
+			if v.ID > 0 {
+				hx-put={ masterActionURL(masterCategoryPath(v.ID, ""), v.ReturnURL, "") }
+			} else {
+				hx-post={ masterActionURL("/master/kategori", v.ReturnURL, "") }
+			}
+			hx-target="#modal-root"
+			hx-indicator="#master-action-loading"
+			hx-disabled-elt="find button[type='submit']"
+		}
+		class="space-y-4"
+	>
+		<div class="min-w-0">
+			<label for="nama_kategori" class="mb-1.5 block text-sm font-medium text-ink">Nama Kategori</label>
+			<input
+				id="nama_kategori"
+				name="nama_kategori"
+				type="text"
+				value={ v.Name }
+				maxlength="60"
+				required
+				class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+			/>
+		</div>
+		<div class="min-w-0">
+			<label for="deskripsi" class="mb-1.5 block text-sm font-medium text-ink">Deskripsi (opsional)</label>
+			<textarea
+				id="deskripsi"
+				name="deskripsi"
+				rows="3"
+				maxlength="500"
+				class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+			>{ v.Description }</textarea>
+		</div>
+		@masterActionButtons("Simpan", v.ReturnURL, modal, false)
+	</form>
+}
+
+templ MasterCategoryDeactivate(v MasterCategoryDeactivateView, modal bool) {
+	@masterActionShell("Nonaktifkan Kategori", v.ReturnURL, modal) {
+		<div class="mb-4 space-y-1 wrap-anywhere">
+			<p class="font-semibold text-ink">{ v.Category.Name }</p>
+			if v.Category.Description != "" {
+				<p class="text-sm text-ink-muted">{ v.Category.Description }</p>
+			}
+		</div>
+		if v.Error != "" {
+			@masterModalError(v.Error)
+		} else if v.Category.ActiveItemCount > 0 {
+			<p role="status" class="mb-4 rounded-md border border-status-low-border bg-banner-warn-bg px-4 py-3 text-sm font-medium text-banner-warn-text">
+				{ fmt.Sprintf("Kategori ini masih memiliki %d barang aktif. Nonaktifkan atau pindahkan barang tersebut terlebih dahulu.", v.Category.ActiveItemCount) }
+			</p>
+		} else {
+			<p class="mb-4 text-sm text-ink-muted">Kategori akan disembunyikan dari daftar pilihan aktif.</p>
+		}
+		<form
+			method="POST"
+			action={ masterActionURL(masterCategoryPath(v.Category.ID, "/nonaktifkan"), v.ReturnURL, "") }
+			if modal {
+				hx-delete={ masterActionURL(masterCategoryPath(v.Category.ID, ""), v.ReturnURL, "") }
+				hx-target="#modal-root"
+				hx-indicator="#master-action-loading"
+				hx-disabled-elt="find button[type='submit']"
+			}
+		>
+			@masterActionButtons("Nonaktifkan Kategori", v.ReturnURL, modal, true)
+		</form>
+	}
+}
+
+templ MasterSupplierForm(v MasterSupplierFormView, modal bool) {
+	if v.ID > 0 {
+		@masterActionShell("Edit Pemasok", v.ReturnURL, modal) {
+			@masterSupplierFormBody(v, modal)
+		}
+	} else {
+		@masterActionShell("Tambah Pemasok", v.ReturnURL, modal) {
+			@masterSupplierFormBody(v, modal)
+		}
+	}
+}
+
+templ masterSupplierFormBody(v MasterSupplierFormView, modal bool) {
+	@masterModalError(v.Error)
+	<form
+		method="POST"
+		if v.ID > 0 {
+			action={ masterActionURL(masterSupplierPath(v.ID, "/ubah"), v.ReturnURL, v.ChannelFilter) }
+		} else {
+			action={ masterActionURL("/master/pemasok", v.ReturnURL, v.ChannelFilter) }
+		}
+		if modal {
+			if v.ID > 0 {
+				hx-put={ masterActionURL(masterSupplierPath(v.ID, ""), v.ReturnURL, v.ChannelFilter) }
+			} else {
+				hx-post={ masterActionURL("/master/pemasok", v.ReturnURL, v.ChannelFilter) }
+			}
+			hx-target="#modal-root"
+			hx-indicator="#master-action-loading"
+			hx-disabled-elt="find button[type='submit']"
+		}
+		class="space-y-4"
+	>
+		<div class="min-w-0">
+			<label for="nama_pemasok" class="mb-1.5 block text-sm font-medium text-ink">Nama Pemasok</label>
+			<input
+				id="nama_pemasok"
+				name="nama_pemasok"
+				type="text"
+				value={ v.Name }
+				maxlength="100"
+				required
+				class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+			/>
+		</div>
+		<div class="min-w-0">
+			<label for="jenis_jalur" class="mb-1.5 block text-sm font-medium text-ink">Jenis Jalur</label>
+			<select
+				id="jenis_jalur"
+				name="jenis_jalur"
+				required
+				class="h-11 w-full rounded-md border border-border-input bg-surface px-3 text-base text-ink"
+			>
+				<option value="">Pilih Jenis Jalur</option>
+				for _, ch := range masterProcurementChannels {
+					<option value={ ch } selected?={ v.Channel == ch }>{ ch }</option>
+				}
+			</select>
+		</div>
+		<div class="min-w-0">
+			<label for="kontak" class="mb-1.5 block text-sm font-medium text-ink">Kontak (opsional)</label>
+			<input
+				id="kontak"
+				name="kontak"
+				type="text"
+				value={ v.Contact }
+				maxlength="50"
+				class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+			/>
+		</div>
+		<div class="min-w-0">
+			<label for="alamat_tautan" class="mb-1.5 block text-sm font-medium text-ink">Alamat / Tautan (opsional)</label>
+			<textarea
+				id="alamat_tautan"
+				name="alamat_tautan"
+				rows="2"
+				maxlength="500"
+				class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+			>{ v.AddressOrLink }</textarea>
+		</div>
+		@masterActionButtons("Simpan", v.ReturnURL, modal, false)
+	</form>
+}
+
+templ MasterSupplierDeactivate(v MasterSupplierDeactivateView, modal bool) {
+	@masterActionShell("Nonaktifkan Pemasok", v.ReturnURL, modal) {
+		<div class="mb-4 space-y-1.5 wrap-anywhere">
+			<p class="font-semibold text-ink">{ v.Supplier.Name }</p>
+			<div>@masterChannelBadge(v.Supplier.Channel)</div>
+		</div>
+		<p class="mb-4 text-sm text-ink-muted">Pemasok akan disembunyikan dari pilihan pemasok aktif. Riwayat rencana restock tetap tersimpan.</p>
+		@masterModalError(v.Error)
+		<form
+			method="POST"
+			action={ masterActionURL(masterSupplierPath(v.Supplier.ID, "/nonaktifkan"), v.ReturnURL, v.ChannelFilter) }
+			if modal {
+				hx-delete={ masterActionURL(masterSupplierPath(v.Supplier.ID, ""), v.ReturnURL, v.ChannelFilter) }
+				hx-target="#modal-root"
+				hx-indicator="#master-action-loading"
+				hx-disabled-elt="find button[type='submit']"
+			}
+		>
+			@masterActionButtons("Nonaktifkan Pemasok", v.ReturnURL, modal, true)
+		</form>
+	}
+}
+
+templ MasterActionError(message, returnURL string, modal bool) {
+	@masterActionShell("Kategori & Pemasok", returnURL, modal) {
+		@masterModalError(message)
+	}
+}
+
+templ masterActionShell(title, returnURL string, modal bool) {
+	if modal {
+		<dialog
+			data-item-dialog
+			aria-labelledby="item-dialog-heading"
+			aria-modal="true"
+			class="item-dialog rounded-t-lg border border-border-subtle bg-surface text-ink sm:rounded-lg"
+		>
+			<div class="p-4 sm:p-6">
+				<header class="mb-4 flex items-start justify-between gap-3">
+					<h2 id="item-dialog-heading" tabindex="-1" class="pt-2 text-lg font-bold leading-snug text-ink">{ title }</h2>
+					<button
+						type="button"
+						data-close-modal
+						class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle"
+					>Tutup</button>
+				</header>
+				<p id="master-action-loading" class="htmx-indicator mb-3 text-sm font-medium text-ink-muted" role="status">Memproses data...</p>
+				<p role="alert" data-item-network-error tabindex="-1" hidden class="mb-4 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">
+					Koneksi bermasalah. Coba lagi.
+				</p>
+				{ children... }
+				<div data-item-toast-root aria-live="polite" aria-atomic="false" class="mt-4 flex flex-col gap-2 empty:hidden"></div>
+			</div>
+		</dialog>
+	} else {
+		@layout.AppShell(title, "master") {
+			<section class="max-w-xl space-y-4" hx-history="false">
+				<header class="flex flex-wrap items-center justify-between gap-2">
+					<h1 class="text-xl font-bold leading-tight text-ink md:text-2xl">{ title }</h1>
+					<a href={ templ.SafeURL(returnURL) } class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover">Kembali</a>
+				</header>
+				<div class="rounded-lg border border-border-subtle bg-surface p-4 sm:p-6">
+					{ children... }
+				</div>
+			</section>
+		}
+	}
+}
+
+templ masterModalError(message string) {
+	if message != "" {
+		<p role="alert" data-item-dialog-error tabindex="-1" class="mb-4 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">{ message }</p>
+	}
+}
+
+templ masterActionButtons(label, returnURL string, modal, danger bool) {
+	<div class="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
+		if modal {
+			<button
+				type="button"
+				data-close-modal
+				class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+			>Batal</button>
+		} else {
+			<a href={ templ.SafeURL(returnURL) } class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Batal</a>
+		}
+		<button
+			type="submit"
+			class={
+				"min-h-11 rounded-md px-4 text-sm font-semibold text-white active:opacity-90 disabled:opacity-60",
+				templ.KV("bg-action-danger hover:bg-status-out-text", danger),
+				templ.KV("bg-primary hover:bg-primary-hover", !danger),
+			}
+		>{ label }</button>
+	</div>
+}

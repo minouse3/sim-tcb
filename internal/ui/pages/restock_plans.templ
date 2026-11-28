@@ -1,0 +1,684 @@
+package pages
+
+import (
+	"fmt"
+	"net/url"
+
+	"sim-tcb/internal/domain"
+	"sim-tcb/internal/ui/components"
+	"sim-tcb/internal/ui/layout"
+)
+
+type RestockPlanSummaryRow struct {
+	ID                       int32
+	DocumentNumber           string
+	CreatedAtText            string
+	Channel                  string
+	Status                   string
+	EstimatedTotalHundredths int64
+	Note                     string
+	ItemCount                int32
+	TotalQuantity            int32
+}
+
+type RestockPlanLineRow struct {
+	DetailID                      int32
+	ItemID                        int32
+	ItemName                      string
+	Brand                         string
+	Specification                 string
+	CategoryName                  string
+	Unit                          string
+	SupplierName                  string
+	SupplierChannel               string
+	CheckedStock                  int32
+	CurrentStock                  int32
+	MinimumStock                  int32
+	Quantity                      int32
+	UnitPriceHundredths           int64
+	CurrentItemBuyPriceHundredths int64
+	SubtotalHundredths            int64
+	ItemActive                    bool
+}
+
+type RestockPlansView struct {
+	StatusFilter string
+	Error        string
+	Flash        string
+	Plans        []RestockPlanSummaryRow
+}
+
+type RestockPlanDetailView struct {
+	Summary RestockPlanSummaryRow
+	Lines   []RestockPlanLineRow
+	Error   string
+	Flash   string
+}
+
+type RestockReceiveLineForm struct {
+	ItemID        int32
+	ItemName      string
+	Specification string
+	Unit          string
+	PlannedQty    int32
+	CurrentStock  int32
+	ReceivedQty   string
+	BuyPriceInput string
+}
+
+type RestockReceiveModalView struct {
+	PlanID         int32
+	DocumentNumber string
+	Note           string
+	Error          string
+	ReturnURL      string
+	Lines          []RestockReceiveLineForm
+}
+
+type RestockDeleteDraftView struct {
+	PlanID         int32
+	DocumentNumber string
+	Error          string
+	ReturnURL      string
+}
+
+func restockPlansListURL(statusFilter string) string {
+	if statusFilter == "" {
+		return "/restock/rencana"
+	}
+	return "/restock/rencana?status=" + url.QueryEscape(statusFilter)
+}
+
+func restockPlanDetailURL(planID int32) string {
+	return "/restock/rencana/" + restockIntText(planID)
+}
+
+func restockPlanPDFURL(planID int32) string {
+	return "/laporan/restock/" + restockIntText(planID) + "/pdf"
+}
+
+func restockPlanActionURL(planID int32, suffix string) string {
+	return "/restock/rencana/" + restockIntText(planID) + suffix
+}
+
+templ RestockPlansPage(v RestockPlansView) {
+	@layout.AppShell("Riwayat Rencana Restock", "restock") {
+		<div class="min-w-0 space-y-4 md:space-y-6" hx-history="false">
+			if v.Flash != "" {
+				<p
+					role="status"
+					data-flash-toast="true"
+					data-kind="success"
+					data-message={ v.Flash }
+					class="rounded-md border border-status-safe-border bg-status-safe-bg px-4 py-3 font-medium text-status-safe-text"
+				>{ v.Flash }</p>
+			}
+			@RestockPlansContent(v)
+		</div>
+	}
+}
+
+templ RestockPlansContent(v RestockPlansView) {
+	<section id="restock-plans-content" aria-label="Riwayat rencana restock" class="min-w-0 space-y-4 md:space-y-5">
+		<header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<h1 tabindex="-1" class="text-xl font-bold leading-tight text-ink md:text-2xl">
+				Riwayat Rencana Restock
+			</h1>
+			<a
+				href="/restock"
+				class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90"
+			>
+				@components.IconShoppingCartSimple("w-4 h-4 shrink-0")
+				<span>Buat Rencana Baru</span>
+			</a>
+		</header>
+
+		<div class="flex flex-col gap-3 border-b border-border-subtle sm:flex-row sm:items-center sm:justify-between">
+			<nav aria-label="Filter status rencana restock" class="flex flex-wrap gap-1">
+				@restockPlanTabLink("Semua", restockPlansListURL(""), v.StatusFilter == "")
+				@restockPlanTabLink("Draf", restockPlansListURL("Draf"), v.StatusFilter == "Draf")
+				@restockPlanTabLink("Dipesan", restockPlansListURL("Dipesan"), v.StatusFilter == "Dipesan")
+				@restockPlanTabLink("Selesai", restockPlansListURL("Selesai"), v.StatusFilter == "Selesai")
+			</nav>
+			<p id="restock-plans-loading" class="htmx-indicator items-center pb-2 text-sm font-medium text-ink-muted" role="status">
+				Memuat rencana restock...
+			</p>
+		</div>
+
+		if v.Error != "" {
+			<div role="alert" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-out-border bg-status-out-bg p-4 text-status-out-text">
+				<p class="font-medium">{ v.Error }</p>
+				<a
+					href={ templ.SafeURL(restockPlansListURL(v.StatusFilter)) }
+					hx-get={ restockPlansListURL(v.StatusFilter) }
+					hx-target="#restock-plans-content"
+					hx-swap="outerHTML"
+					class="inline-flex min-h-11 items-center justify-center rounded-md border border-status-out-border bg-surface px-4 text-sm font-semibold text-status-out-text hover:bg-surface-subtle"
+				>Coba Lagi</a>
+			</div>
+		} else if len(v.Plans) == 0 {
+			<div class="space-y-3 rounded-lg border border-border-subtle bg-surface p-6">
+				if v.StatusFilter != "" {
+					<p class="font-semibold text-ink">Belum ada rencana restock berstatus { v.StatusFilter }.</p>
+					<a
+						href="/restock/rencana"
+						hx-get="/restock/rencana"
+						hx-target="#restock-plans-content"
+						hx-swap="outerHTML"
+						hx-push-url="true"
+						class="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+					>Lihat Semua Rencana</a>
+				} else {
+					<p class="font-semibold text-ink">Belum ada rencana restock yang tersimpan.</p>
+					<a
+						href="/restock"
+						class="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
+					>Buka Rekomendasi Restock</a>
+				}
+			</div>
+		} else {
+			<p role="status" class="text-sm font-medium text-ink-muted tabular-nums">{ len(v.Plans) } rencana</p>
+
+			<!-- Desktop & Tablet Table (>= 768px) -->
+			<div class="hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block">
+				<table class="w-full table-fixed border-collapse text-left text-sm">
+					<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
+						<tr>
+							<th scope="col" class="w-[18%] px-3 py-3">No. Dokumen</th>
+							<th scope="col" class="w-[18%] px-3 py-3">Tanggal</th>
+							<th scope="col" class="w-[16%] px-3 py-3">Jalur Belanja</th>
+							<th scope="col" class="w-[10%] px-3 py-3 text-right">Item</th>
+							<th scope="col" class="w-[15%] px-3 py-3 text-right">Estimasi Total</th>
+							<th scope="col" class="w-[10%] px-3 py-3">Status</th>
+							<th scope="col" class="w-[13%] px-3 py-3 text-right">Aksi</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-border-subtle">
+						for _, plan := range v.Plans {
+							<tr class="align-top hover:bg-surface-subtle">
+								<th scope="row" class="px-3 py-3 font-semibold text-ink tabular-nums wrap-anywhere">
+									<a href={ templ.SafeURL(restockPlanDetailURL(plan.ID)) } class="text-primary hover:underline">
+										{ plan.DocumentNumber }
+									</a>
+								</th>
+								<td class="px-3 py-3 text-ink-muted tabular-nums">{ plan.CreatedAtText }</td>
+								<td class="px-3 py-3 text-ink">{ plan.Channel }</td>
+								<td class="px-3 py-3 text-right text-ink tabular-nums">{ fmt.Sprintf("%d item", plan.ItemCount) }</td>
+								<td class="px-3 py-3 text-right font-semibold text-ink tabular-nums whitespace-nowrap">
+									{ domain.FormatRupiahHundredths(plan.EstimatedTotalHundredths) }
+								</td>
+								<td class="px-3 py-3">@restockPlanStatusBadge(plan.Status)</td>
+								<td class="px-3 py-2 text-right">
+									<div class="flex flex-wrap justify-end gap-2">
+										<a
+											href={ templ.SafeURL(restockPlanDetailURL(plan.ID)) }
+											class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle"
+										>Detail</a>
+										<a
+											href={ templ.SafeURL(restockPlanPDFURL(plan.ID)) }
+											class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle"
+										>Cetak PDF</a>
+									</div>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<!-- Mobile Stacked Cards (< 768px) -->
+			<div class="grid gap-3 md:hidden">
+				for _, plan := range v.Plans {
+					<article class="min-w-0 space-y-3 rounded-lg border border-border-subtle bg-surface p-4">
+						<header class="flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<h2 class="font-bold text-ink tabular-nums">{ plan.DocumentNumber }</h2>
+								<p class="text-xs text-ink-muted tabular-nums">{ plan.CreatedAtText }</p>
+							</div>
+							<div class="shrink-0">@restockPlanStatusBadge(plan.Status)</div>
+						</header>
+						<dl class="space-y-1.5 border-y border-border-subtle py-3 text-sm">
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Jalur Belanja</dt>
+								<dd class="text-right text-ink">{ plan.Channel }</dd>
+							</div>
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Jumlah Item</dt>
+								<dd class="text-right font-medium text-ink tabular-nums">{ fmt.Sprintf("%d item (%d unit)", plan.ItemCount, plan.TotalQuantity) }</dd>
+							</div>
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Estimasi Total</dt>
+								<dd class="text-right font-bold text-ink tabular-nums">{ domain.FormatRupiahHundredths(plan.EstimatedTotalHundredths) }</dd>
+							</div>
+						</dl>
+						<div class="flex flex-wrap gap-2">
+							<a
+								href={ templ.SafeURL(restockPlanDetailURL(plan.ID)) }
+								class="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle"
+							>Detail</a>
+							<a
+								href={ templ.SafeURL(restockPlanPDFURL(plan.ID)) }
+								class="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle"
+							>Cetak PDF</a>
+						</div>
+					</article>
+				}
+			</div>
+		}
+	</section>
+}
+
+templ restockPlanTabLink(label, href string, active bool) {
+	if active {
+		<a
+			href={ templ.SafeURL(href) }
+			hx-get={ href }
+			hx-target="#restock-plans-content"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#restock-plans-loading"
+			aria-current="page"
+			class="inline-flex min-h-11 items-center border-b-2 border-primary px-4 text-sm font-semibold text-primary"
+		>{ label }</a>
+	} else {
+		<a
+			href={ templ.SafeURL(href) }
+			hx-get={ href }
+			hx-target="#restock-plans-content"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-indicator="#restock-plans-loading"
+			class="inline-flex min-h-11 items-center border-b-2 border-transparent px-4 text-sm font-medium text-ink-muted hover:text-ink"
+		>{ label }</a>
+	}
+}
+
+templ RestockPlanDetailPage(v RestockPlanDetailView) {
+	@layout.AppShell("Detail Rencana Restock "+v.Summary.DocumentNumber, "restock") {
+		<div class="min-w-0 space-y-4 md:space-y-6" hx-history="false">
+			if v.Flash != "" {
+				<p
+					role="status"
+					data-flash-toast="true"
+					data-kind="success"
+					data-message={ v.Flash }
+					class="rounded-md border border-status-safe-border bg-status-safe-bg px-4 py-3 font-medium text-status-safe-text"
+				>{ v.Flash }</p>
+			}
+
+			<header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex flex-wrap items-center gap-3">
+					<h1 tabindex="-1" class="text-xl font-bold leading-tight text-ink tabular-nums md:text-2xl">
+						{ v.Summary.DocumentNumber }
+					</h1>
+					@restockPlanStatusBadge(v.Summary.Status)
+				</div>
+				<a
+					href="/restock/rencana"
+					class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+				>Kembali ke Riwayat</a>
+			</header>
+
+			if v.Error != "" {
+				<p role="alert" class="rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">
+					{ v.Error }
+				</p>
+			}
+
+			<p
+				id="restock-detail-loading"
+				class="htmx-indicator fixed bottom-24 right-4 z-40 items-center rounded-md border border-border-input bg-surface px-4 py-3 text-sm font-medium text-ink md:bottom-6 md:right-6"
+				role="status"
+			>Memuat data rencana restock...</p>
+
+			<!-- Metadata Summary -->
+			<section aria-label="Ringkasan dokumen rencana restock" class="grid gap-3 rounded-lg border border-border-subtle bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+				<div>
+					<p class="text-xs font-medium text-ink-muted">Tanggal Dibuat</p>
+					<p class="mt-1 text-sm font-semibold text-ink tabular-nums">{ v.Summary.CreatedAtText }</p>
+				</div>
+				<div>
+					<p class="text-xs font-medium text-ink-muted">Jalur Belanja</p>
+					<p class="mt-1 text-sm font-semibold text-ink">{ v.Summary.Channel }</p>
+				</div>
+				<div>
+					<p class="text-xs font-medium text-ink-muted">Jumlah Barang</p>
+					<p class="mt-1 text-sm font-semibold text-ink tabular-nums">{ fmt.Sprintf("%d item (%d unit)", v.Summary.ItemCount, v.Summary.TotalQuantity) }</p>
+				</div>
+				<div>
+					<p class="text-xs font-medium text-ink-muted">Total Estimasi Biaya</p>
+					<p class="mt-1 text-base font-bold text-primary tabular-nums">{ domain.FormatRupiahHundredths(v.Summary.EstimatedTotalHundredths) }</p>
+				</div>
+				if v.Summary.Note != "" {
+					<div class="border-t border-border-subtle pt-3 sm:col-span-2 lg:col-span-4">
+						<p class="text-xs font-medium text-ink-muted">Catatan</p>
+						<p class="mt-1 text-sm text-ink wrap-anywhere">{ v.Summary.Note }</p>
+					</div>
+				}
+			</section>
+
+			<!-- Snapshot Line Items (Desktop & Tablet Table) -->
+			<div class="hidden overflow-hidden rounded-lg border border-border-subtle bg-surface md:block">
+				<table class="w-full table-fixed border-collapse text-left text-sm">
+					<thead class="border-b border-border-subtle bg-surface-subtle text-ink-muted">
+						<tr>
+							<th scope="col" class="w-[28%] px-4 py-3">Barang &amp; Spesifikasi</th>
+							<th scope="col" class="w-[22%] px-3 py-3">Pemasok &amp; Jalur</th>
+							<th scope="col" class="w-[12%] px-3 py-3 text-right">Stok Saat Dicek</th>
+							<th scope="col" class="w-[12%] px-3 py-3 text-right">Jumlah Beli</th>
+							<th scope="col" class="w-[13%] px-3 py-3 text-right">Harga Beli Acuan</th>
+							<th scope="col" class="w-[13%] px-4 py-3 text-right">Estimasi Subtotal</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-border-subtle">
+						for _, line := range v.Lines {
+							<tr class="align-top hover:bg-surface-subtle">
+								<th scope="row" class="px-4 py-3 font-normal wrap-anywhere">
+									<p class="font-semibold text-ink">{ line.ItemName }</p>
+									<p class="text-xs text-ink-muted">{ line.Specification }</p>
+									<p class="mt-0.5 text-xs text-ink-muted">{ line.CategoryName } · { line.Brand }</p>
+								</th>
+								<td class="px-3 py-3 wrap-anywhere">
+									if line.SupplierName != "" {
+										<p class="font-medium text-ink">{ line.SupplierName }</p>
+										<p class="mt-1">@masterChannelBadge(line.SupplierChannel)</p>
+									} else {
+										<span class="text-ink-muted">-</span>
+									}
+								</td>
+								<td class="px-3 py-3 text-right text-ink tabular-nums whitespace-nowrap">
+									{ fmt.Sprintf("%d %s", line.CheckedStock, line.Unit) }
+								</td>
+								<td class="px-3 py-3 text-right font-semibold text-ink tabular-nums whitespace-nowrap">
+									{ fmt.Sprintf("%d %s", line.Quantity, line.Unit) }
+								</td>
+								<td class="px-3 py-3 text-right text-ink tabular-nums whitespace-nowrap">
+									{ domain.FormatRupiahHundredths(line.UnitPriceHundredths) }
+								</td>
+								<td class="px-4 py-3 text-right font-semibold text-ink tabular-nums whitespace-nowrap">
+									{ domain.FormatRupiahHundredths(line.SubtotalHundredths) }
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<!-- Mobile Stacked Snapshot Cards -->
+			<div class="grid gap-3 md:hidden">
+				for _, line := range v.Lines {
+					<article class="min-w-0 space-y-2.5 rounded-lg border border-border-subtle bg-surface p-4">
+						<div class="min-w-0 wrap-anywhere">
+							<h2 class="font-semibold text-ink">{ line.ItemName }</h2>
+							<p class="text-xs text-ink-muted">{ line.Specification }</p>
+							<p class="mt-0.5 text-xs text-ink-muted">{ line.CategoryName } · { line.Brand }</p>
+						</div>
+						<dl class="space-y-1.5 border-t border-border-subtle pt-2.5 text-sm">
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Pemasok</dt>
+								<dd class="text-right text-ink wrap-anywhere">{ masterTextOrDash(line.SupplierName) }</dd>
+							</div>
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Stok Saat Dicek</dt>
+								<dd class="text-right text-ink tabular-nums">{ fmt.Sprintf("%d %s", line.CheckedStock, line.Unit) }</dd>
+							</div>
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Jumlah Beli</dt>
+								<dd class="text-right font-semibold text-ink tabular-nums">{ fmt.Sprintf("%d %s", line.Quantity, line.Unit) }</dd>
+							</div>
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Harga Beli Acuan</dt>
+								<dd class="text-right text-ink tabular-nums">{ domain.FormatRupiahHundredths(line.UnitPriceHundredths) }</dd>
+							</div>
+							<div class="flex items-start justify-between gap-3">
+								<dt class="text-ink-muted">Estimasi Subtotal</dt>
+								<dd class="text-right font-bold text-ink tabular-nums">{ domain.FormatRupiahHundredths(line.SubtotalHundredths) }</dd>
+							</div>
+						</dl>
+					</article>
+				}
+			</div>
+
+			<!-- Status Lifecycle Action Bar -->
+			<section aria-label="Aksi rencana restock" class="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+				if v.Summary.Status == "Draf" {
+					<div class="flex flex-wrap gap-2">
+						<a
+							id="restock-delete-draft-link"
+							href={ templ.SafeURL(restockPlanActionURL(v.Summary.ID, "/hapus")) }
+							hx-get={ restockPlanActionURL(v.Summary.ID, "/hapus") }
+							hx-target="#modal-root"
+							hx-sync="#modal-root:drop"
+							hx-indicator="#restock-detail-loading"
+							data-item-dialog-link
+							class="inline-flex min-h-11 items-center justify-center rounded-md border border-status-out-border/50 bg-surface px-4 text-sm font-semibold text-status-out-text hover:bg-status-out-bg"
+						>Hapus Draf</a>
+					</div>
+					<div class="flex flex-col gap-2 sm:flex-row">
+						<a
+							href={ templ.SafeURL(restockPlanPDFURL(v.Summary.ID)) }
+							class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+						>
+							@components.IconPrinter("w-4 h-4 shrink-0")
+							<span>Cetak PDF</span>
+						</a>
+						<form method="POST" action={ templ.SafeURL(restockPlanActionURL(v.Summary.ID, "/status")) }>
+							<input type="hidden" name="action" value="tandai_dipesan"/>
+							<button
+								type="submit"
+								class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:opacity-90 sm:w-auto"
+							>Tandai Dipesan</button>
+						</form>
+					</div>
+				} else if v.Summary.Status == "Dipesan" {
+					<p class="text-sm font-medium text-ink-muted">Pesanan sedang diproses. Konfirmasi penerimaan saat barang tiba.</p>
+					<div class="flex flex-col gap-2 sm:flex-row">
+						<a
+							href={ templ.SafeURL(restockPlanPDFURL(v.Summary.ID)) }
+							class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+						>
+							@components.IconPrinter("w-4 h-4 shrink-0")
+							<span>Cetak PDF</span>
+						</a>
+						<a
+							id="restock-receive-link"
+							href={ templ.SafeURL(restockPlanActionURL(v.Summary.ID, "/terima")) }
+							hx-get={ restockPlanActionURL(v.Summary.ID, "/terima") }
+							hx-target="#modal-root"
+							hx-sync="#modal-root:drop"
+							hx-indicator="#restock-detail-loading"
+							data-item-dialog-link
+							class="inline-flex min-h-11 items-center justify-center rounded-md bg-action-excel px-4 text-sm font-semibold text-white hover:opacity-95 active:opacity-90"
+						>Terima Barang</a>
+					</div>
+				} else {
+					<p class="text-sm font-semibold text-status-safe-text">Barang pada rencana restock ini sudah diterima dan dicatat ke riwayat stok.</p>
+					<a
+						href={ templ.SafeURL(restockPlanPDFURL(v.Summary.ID)) }
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+					>
+						@components.IconPrinter("w-4 h-4 shrink-0")
+						<span>Cetak PDF</span>
+					</a>
+				}
+			</section>
+		</div>
+	}
+}
+
+templ RestockReceiveModal(v RestockReceiveModalView, modal bool) {
+	@restockDialogShell("Konfirmasi Terima Barang ("+v.DocumentNumber+")", v.ReturnURL, modal) {
+		@masterModalError(v.Error)
+		<form
+			method="POST"
+			action={ templ.SafeURL(restockPlanActionURL(v.PlanID, "/terima")) }
+			if modal {
+				hx-post={ restockPlanActionURL(v.PlanID, "/terima") }
+				hx-target="#modal-root"
+				hx-indicator="#restock-modal-loading"
+				hx-disabled-elt="find button[type='submit']"
+			}
+			class="space-y-4"
+		>
+			<div class="space-y-3">
+				for _, line := range v.Lines {
+					<fieldset class="space-y-3 rounded-md border border-border-subtle bg-surface-subtle p-3.5">
+						<legend class="px-1 text-sm font-semibold text-ink wrap-anywhere">
+							{ line.ItemName }
+						</legend>
+						<div class="text-xs text-ink-muted wrap-anywhere">
+							<p>{ line.Specification }</p>
+							<p class="mt-0.5 tabular-nums">
+								{ fmt.Sprintf("Direncanakan: %d %s · Stok saat ini: %d %s", line.PlannedQty, line.Unit, line.CurrentStock, line.Unit) }
+							</p>
+						</div>
+						<div class="grid gap-3 sm:grid-cols-2">
+							<div class="min-w-0">
+								<label for={ "receive-qty-" + restockIntText(line.ItemID) } class="mb-1 block text-xs font-semibold text-ink">
+									Jumlah Diterima ({ line.Unit })
+								</label>
+								<input
+									id={ "receive-qty-" + restockIntText(line.ItemID) }
+									name={ "qty_" + restockIntText(line.ItemID) }
+									type="number"
+									inputmode="numeric"
+									min="0"
+									max="2147483647"
+									step="1"
+									value={ line.ReceivedQty }
+									required
+									class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink tabular-nums"
+								/>
+							</div>
+							<div class="min-w-0">
+								<label for={ "receive-price-" + restockIntText(line.ItemID) } class="mb-1 block text-xs font-semibold text-ink">
+									Harga Beli Terbaru (Rp, opsional)
+								</label>
+								<input
+									id={ "receive-price-" + restockIntText(line.ItemID) }
+									name={ "price_" + restockIntText(line.ItemID) }
+									type="text"
+									inputmode="decimal"
+									data-item-price
+									value={ line.BuyPriceInput }
+									class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink tabular-nums"
+								/>
+							</div>
+						</div>
+					</fieldset>
+				}
+			</div>
+
+			<div class="min-w-0">
+				<label for="receive-note" class="mb-1.5 block text-sm font-medium text-ink">Catatan Penerimaan (opsional)</label>
+				<textarea
+					id="receive-note"
+					name="catatan"
+					rows="2"
+					maxlength="500"
+					class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink"
+				>{ v.Note }</textarea>
+			</div>
+
+			<div class="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
+				if modal {
+					<button
+						type="button"
+						data-close-modal
+						class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+					>Batal</button>
+				} else {
+					<a href={ templ.SafeURL(v.ReturnURL) } class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle">Batal</a>
+				}
+				<button
+					type="submit"
+					class="min-h-11 rounded-md bg-action-excel px-4 text-sm font-semibold text-white hover:opacity-95 active:opacity-90 disabled:opacity-60"
+				>Konfirmasi Terima Barang</button>
+			</div>
+		</form>
+	}
+}
+
+templ RestockDeleteDraftModal(v RestockDeleteDraftView, modal bool) {
+	@restockDialogShell("Hapus Draf Rencana Restock", v.ReturnURL, modal) {
+		<p class="mb-2 font-semibold text-ink tabular-nums">{ v.DocumentNumber }</p>
+		<p class="mb-4 text-sm text-ink-muted">Draf rencana restock akan dihapus secara permanen. Stok barang tidak berubah.</p>
+		@masterModalError(v.Error)
+		<form
+			method="POST"
+			action={ templ.SafeURL(restockPlanActionURL(v.PlanID, "/status")) }
+			if modal {
+				hx-delete={ restockPlanDetailURL(v.PlanID) }
+				hx-target="#modal-root"
+				hx-indicator="#restock-modal-loading"
+				hx-disabled-elt="find button[type='submit']"
+			}
+		>
+			<input type="hidden" name="action" value="hapus_draf"/>
+			@masterActionButtons("Hapus Draf", v.ReturnURL, modal, true)
+		</form>
+	}
+}
+
+templ RestockActionError(message, returnURL string, modal bool) {
+	@restockDialogShell("Rencana Restock", returnURL, modal) {
+		@masterModalError(message)
+	}
+}
+
+templ restockDialogShell(title, returnURL string, modal bool) {
+	if modal {
+		<dialog
+			data-item-dialog
+			aria-labelledby="item-dialog-heading"
+			aria-modal="true"
+			class="item-dialog rounded-t-lg border border-border-subtle bg-surface text-ink sm:rounded-lg"
+		>
+			<div class="p-4 sm:p-6">
+				<header class="mb-4 flex items-start justify-between gap-3">
+					<h2 id="item-dialog-heading" tabindex="-1" class="pt-2 text-lg font-bold leading-snug text-ink">{ title }</h2>
+					<button
+						type="button"
+						data-close-modal
+						class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border-input bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle"
+					>Tutup</button>
+				</header>
+				<p id="restock-modal-loading" class="htmx-indicator mb-3 text-sm font-medium text-ink-muted" role="status">Memproses rencana restock...</p>
+				<p role="alert" data-item-network-error tabindex="-1" hidden class="mb-4 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">
+					Koneksi bermasalah. Coba lagi.
+				</p>
+				{ children... }
+				<div data-item-toast-root aria-live="polite" aria-atomic="false" class="mt-4 flex flex-col gap-2 empty:hidden"></div>
+			</div>
+		</dialog>
+	} else {
+		@layout.AppShell(title, "restock") {
+			<section class="max-w-2xl space-y-4" hx-history="false">
+				<header class="flex flex-wrap items-center justify-between gap-2">
+					<h1 class="text-xl font-bold leading-tight text-ink md:text-2xl">{ title }</h1>
+					<a href={ templ.SafeURL(returnURL) } class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-hover">Kembali</a>
+				</header>
+				<div class="rounded-lg border border-border-subtle bg-surface p-4 sm:p-6">
+					{ children... }
+				</div>
+			</section>
+		}
+	}
+}
+
+templ restockPlanStatusBadge(status string) {
+	switch status {
+		case "Selesai":
+			<span class="inline-flex items-center rounded border border-status-safe-border/40 bg-status-safe-bg px-2.5 py-0.5 text-xs font-semibold text-status-safe-text whitespace-nowrap">
+				Selesai
+			</span>
+		case "Dipesan":
+			<span class="inline-flex items-center rounded border border-status-low-border/40 bg-status-low-bg px-2.5 py-0.5 text-xs font-semibold text-status-low-text whitespace-nowrap">
+				Dipesan
+			</span>
+		default:
+			<span class="inline-flex items-center rounded border border-border-input/40 bg-status-draft-bg px-2.5 py-0.5 text-xs font-semibold text-status-draft-text whitespace-nowrap">
+				Draf
+			</span>
+	}
+}
