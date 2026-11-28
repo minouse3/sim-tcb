@@ -1,0 +1,60 @@
+package components
+
+templ StockStatusBadge(status string) {
+	switch status {
+		case "Habis":
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-out-bg text-status-out-text border border-status-out-border/40 whitespace-nowrap">
+				Habis
+			</span>
+		case "Menipis":
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-low-bg text-status-low-text border border-status-low-border/40 whitespace-nowrap">
+				Menipis
+			</span>
+		default:
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-safe-bg text-status-safe-text border border-status-safe-border/40 whitespace-nowrap">
+				Aman
+			</span>
+	}
+}
+
+templ PlanStatusBadge(status string) {
+	switch status {
+		case "Selesai":
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-safe-bg text-status-safe-text border border-status-safe-border/40 whitespace-nowrap">
+				Selesai
+			</span>
+		case "Dipesan":
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-low-bg text-status-low-text border border-status-low-border/40 whitespace-nowrap">
+				Dipesan
+			</span>
+		default:
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-draft-bg text-status-draft-text border border-slate-400/50 whitespace-nowrap">
+				Draf
+			</span>
+	}
+}
+
+templ ChannelBadge(channel string) {
+	if channel != "" {
+		<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-draft-bg text-status-draft-text border border-slate-400/50 whitespace-nowrap">
+			{ channel }
+		</span>
+	}
+}
+
+templ UpdateKindBadge(kind string) {
+	switch kind {
+		case "Penerimaan Restock":
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-safe-bg text-status-safe-text border border-status-safe-border/40 whitespace-nowrap">
+				Penerimaan Restock
+			</span>
+		case "Koreksi Manual":
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-low-bg text-status-low-text border border-status-low-border/40 whitespace-nowrap">
+				Koreksi Manual
+			</span>
+		default:
+			<span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold bg-status-draft-bg text-status-draft-text border border-slate-400/50 whitespace-nowrap">
+				{ kind }
+			</span>
+	}
+}
