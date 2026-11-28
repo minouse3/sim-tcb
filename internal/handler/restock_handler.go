@@ -104,7 +104,7 @@ func (h *RestockHandler) PreviewSelection(w http.ResponseWriter, r *http.Request
 			SubtotalHundredths: row.SubtotalHundredths,
 		})
 	}
-	Render(w, r, http.StatusOK, pages.RestockPreviewOOB(view.SelectedCount, view.ResolvedChannel, view.TotalHundredths, lines))
+	Render(w, r, http.StatusOK, pages.RestockPreviewOOB(view.SelectedCount, view.ResolvedChannel, view.TotalHundredths, view.AllSelected, lines))
 }
 
 // ToggleSelectAll selects or clears all recommendation rows while preserving user-entered quantities and suppliers.
@@ -120,7 +120,7 @@ func (h *RestockHandler) ToggleSelectAll(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	selectAll := r.PostForm.Get("select_all") == "1"
+	selectAll := parseSelectAllToggle(r) && len(view.Items) > 0
 	view.AllSelected = selectAll
 	for i := range view.Items {
 		view.Items[i].Selected = selectAll
@@ -136,6 +136,17 @@ func (h *RestockHandler) ToggleSelectAll(w http.ResponseWriter, r *http.Request)
 	}
 
 	Render(w, r, http.StatusOK, restockChecklistAndOOB(view, lines))
+}
+
+func parseSelectAllToggle(r *http.Request) bool {
+	switch strings.TrimSpace(r.PostForm.Get("select_all_source")) {
+	case "mobile":
+		return r.PostForm.Get("select_all_mobile") == "1"
+	case "desktop":
+		return r.PostForm.Get("select_all_desktop") == "1"
+	default:
+		return r.PostForm.Get("select_all") == "1"
+	}
 }
 
 // CreatePlan handles saving a new restock plan as Draf, Dipesan, or Draf + PDF redirect.
@@ -598,7 +609,7 @@ func recalculateRestockView(view *pages.RestockView) {
 func restockChecklistAndOOB(v pages.RestockView, lines []pages.RestockPreviewLine) templ.Component {
 	return templ.Join(
 		pages.RestockChecklistTable(v),
-		pages.RestockPreviewOOB(v.SelectedCount, v.ResolvedChannel, v.TotalHundredths, lines),
+		pages.RestockPreviewOOB(v.SelectedCount, v.ResolvedChannel, v.TotalHundredths, v.AllSelected, lines),
 	)
 }
 

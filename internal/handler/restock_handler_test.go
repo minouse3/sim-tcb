@@ -216,15 +216,82 @@ func TestRestockRecommendationsAndLivePreview(t *testing.T) {
 		t.Fatalf("unexpected preview OOB output (code=%d): %s", res.Code, body)
 	}
 
-	// Select-all toggle clears selections when select_all is unchecked.
-	form = url.Values{"qty_1": {"5"}, "supplier_1": {"10"}}
+	// Preview when only 1 of 2 items is selected must uncheck both Pilih Semua checkboxes via OOB.
+	form = url.Values{
+		"selected_ids": {"1"},
+		"qty_1":        {"5"},
+		"supplier_1":   {"10"},
+		"qty_2":        {"2"},
+		"supplier_2":   {"11"},
+	}
+	req = httptest.NewRequest(http.MethodPost, "/restock/pratinjau", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	res = httptest.NewRecorder()
+	r.ServeHTTP(res, req)
+	body = res.Body.String()
+	if res.Code != http.StatusOK || !strings.Contains(body, `id="restock-select-all-desktop"`) || !strings.Contains(body, `id="restock-select-all-mobile"`) {
+		t.Fatalf("expected OOB select-all checkboxes in preview, got code=%d body=%s", res.Code, body)
+	}
+	if strings.Contains(body, `name="select_all_desktop" value="1" checked`) || strings.Contains(body, `name="select_all_mobile" value="1" checked`) {
+		t.Fatalf("expected OOB select-all checkboxes to be unchecked when 1 of 2 items selected: %s", body)
+	}
+
+	// Regression test: unchecking desktop select-all while hidden mobile checkbox still submits select_all_mobile=1 must clear all selections.
+	form = url.Values{
+		"select_all_source": {"desktop"},
+		"select_all_mobile": {"1"},
+		"selected_ids":      {"1", "2"},
+		"qty_1":             {"5"},
+		"supplier_1":        {"10"},
+		"qty_2":             {"2"},
+		"supplier_2":        {"11"},
+	}
 	req = httptest.NewRequest(http.MethodPost, "/restock/pilih-semua", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("HX-Request", "true")
 	res = httptest.NewRecorder()
 	r.ServeHTTP(res, req)
-	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "0 barang dipilih") {
-		t.Fatalf("expected 0 selected after clear-all, got code=%d body=%s", res.Code, res.Body.String())
+	body = res.Body.String()
+	if res.Code != http.StatusOK || !strings.Contains(body, "0 barang dipilih") || strings.Contains(body, `name="selected_ids" value="1" checked`) {
+		t.Fatalf("expected 0 selected after unchecking desktop select-all despite hidden select_all_mobile=1, got code=%d body=%s", res.Code, body)
+	}
+
+	// Regression test: unchecking mobile select-all while hidden desktop checkbox still submits select_all_desktop=1 must clear all selections.
+	form = url.Values{
+		"select_all_source":  {"mobile"},
+		"select_all_desktop": {"1"},
+		"selected_ids":       {"1", "2"},
+		"qty_1":              {"5"},
+		"supplier_1":         {"10"},
+	}
+	req = httptest.NewRequest(http.MethodPost, "/restock/pilih-semua", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	res = httptest.NewRecorder()
+	r.ServeHTTP(res, req)
+	body = res.Body.String()
+	if res.Code != http.StatusOK || !strings.Contains(body, "0 barang dipilih") || strings.Contains(body, `name="selected_ids" value="1" checked`) {
+		t.Fatalf("expected 0 selected after unchecking mobile select-all despite hidden select_all_desktop=1, got code=%d body=%s", res.Code, body)
+	}
+
+	// Re-checking desktop select-all selects all items again and preserves edited qty.
+	form = url.Values{
+		"select_all_source":  {"desktop"},
+		"select_all_desktop": {"1"},
+		"qty_1":              {"5"},
+		"supplier_1":         {"10"},
+		"qty_2":              {"2"},
+		"supplier_2":         {"11"},
+	}
+	req = httptest.NewRequest(http.MethodPost, "/restock/pilih-semua", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	res = httptest.NewRecorder()
+	r.ServeHTTP(res, req)
+	body = res.Body.String()
+	if res.Code != http.StatusOK || !strings.Contains(body, "2 barang dipilih") || !strings.Contains(body, `name="selected_ids" value="1" checked`) {
+		t.Fatalf("expected all 2 selected after re-checking desktop select-all, got code=%d body=%s", res.Code, body)
 	}
 }
 
