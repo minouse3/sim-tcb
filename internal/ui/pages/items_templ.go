@@ -152,7 +152,7 @@ func itemFilters(v ItemsView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" placeholder=\"Nama, merek, watt, ukuran kabel\" hx-get=\"/barang\" hx-trigger=\"input changed delay:250ms, search\" hx-include=\"closest form\" class=\"w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted\"></div><div class=\"min-w-0\"><label for=\"item-filter-category\" class=\"mb-1.5 block text-sm font-semibold text-ink\">Kategori</label> <select id=\"item-filter-category\" name=\"kategori\" hx-get=\"/barang\" hx-trigger=\"change\" hx-include=\"closest form\" class=\"w-full min-h-11 rounded-md border border-border-input bg-surface px-2 py-2 text-base text-ink sm:px-3\"><option value=\"\">Semua Kategori</option> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" placeholder=\"Nama, merek, watt, ukuran kabel\" hx-get=\"/barang\" hx-trigger=\"input changed delay:250ms, search\" hx-include=\"closest form\" class=\"w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted\"></div><div class=\"min-w-0\"><label for=\"item-filter-category\" class=\"mb-1.5 block text-sm font-semibold text-ink\">Kategori</label> <select id=\"item-filter-category\" name=\"kategori\" hx-get=\"/barang\" hx-trigger=\"change\" hx-include=\"closest form\" class=\"h-11 w-full truncate rounded-md border border-border-input bg-surface px-2 text-sm text-ink sm:px-3 sm:text-base\"><option value=\"\">Semua Kategori</option> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -198,7 +198,7 @@ func itemFilters(v ItemsView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</select></div><div class=\"min-w-0\"><label for=\"item-filter-status\" class=\"mb-1.5 block text-sm font-semibold text-ink\">Status</label> <select id=\"item-filter-status\" name=\"status\" hx-get=\"/barang\" hx-trigger=\"change\" hx-include=\"closest form\" class=\"w-full min-h-11 rounded-md border border-border-input bg-surface px-2 py-2 text-base text-ink sm:px-3\"><option value=\"\">Semua Status</option> <option value=\"Habis\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</select></div><div class=\"min-w-0\"><label for=\"item-filter-status\" class=\"mb-1.5 block text-sm font-semibold text-ink\">Status</label> <select id=\"item-filter-status\" name=\"status\" hx-get=\"/barang\" hx-trigger=\"change\" hx-include=\"closest form\" class=\"h-11 w-full truncate rounded-md border border-border-input bg-surface px-2 text-sm text-ink sm:px-3 sm:text-base\"><option value=\"\">Semua Status</option> <option value=\"Habis\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

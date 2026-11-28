@@ -213,7 +213,7 @@ templ itemActionShell(title, returnURL string, modal, drawer bool) {
 				<p id="item-action-loading" class="htmx-indicator mb-3 text-sm font-medium text-ink-muted" role="status">Memproses data barang...</p>
 				<p role="alert" data-item-network-error tabindex="-1" hidden class="mb-4 rounded-md border border-status-out-border bg-status-out-bg px-4 py-3 text-sm font-medium text-status-out-text">Koneksi bermasalah. Coba lagi.</p>
 				{ children... }
-				<div data-item-toast-root aria-live="polite" aria-atomic="false" class="pointer-events-none fixed top-16 right-3 z-50 flex w-[calc(100vw-1.5rem)] max-w-sm flex-col gap-2 md:right-4"></div>
+				<div data-item-toast-root aria-live="polite" aria-atomic="false" class="mt-4 flex flex-col gap-2 empty:hidden"></div>
 			</div>
 		</dialog>
 	} else {
@@ -298,6 +298,7 @@ templ itemPriceField(name, label, value string, required bool) {
 			name={ name }
 			type="text"
 			inputmode="decimal"
+			data-item-price
 			value={ value }
 			required?={ required }
 			class="w-full min-h-11 rounded-md border border-border-input bg-surface px-3 py-2 text-base text-ink tabular-nums"

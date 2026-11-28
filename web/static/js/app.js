@@ -355,8 +355,42 @@ document.addEventListener("DOMContentLoaded", function () {
   initStockSteppers(document);
 });
 
+function formatItemPriceInput(event) {
+  const input = event.target;
+  let amount = input.value;
+  const caret = input.selectionStart;
+  if (!amount || amount.length > 16) return;
+
+  if (event.data === "." && caret === amount.length && !amount.includes(",")) {
+    amount = amount.slice(0, -1) + ",";
+  } else if (event.inputType === "insertFromPaste" || event.data?.length > 1) {
+    if (/^\d+\.\d{1,2}$/.test(amount)) {
+      amount = amount.replace(".", ",");
+    } else if (amount.includes(".") && !/^\d{1,3}(\.\d{3})+(,\d{0,2})?$/.test(amount)) {
+      return;
+    }
+  }
+
+  if (!/^\d[\d.]*(,\d*)?$/.test(amount)) return;
+  const comma = amount.indexOf(",");
+  const whole = comma < 0 ? amount : amount.slice(0, comma);
+  const fraction = comma < 0 ? "" : amount.slice(comma);
+  const formatted = whole.replaceAll(".", "").replace(/\B(?=(\d{3})+(?!\d))/g, ".") + fraction;
+  if (formatted === input.value) return;
+
+  let charactersBeforeCaret = amount.slice(0, caret).replaceAll(".", "").length;
+  let position = 0;
+  while (charactersBeforeCaret > 0 && position < formatted.length) {
+    if (formatted[position++] !== ".") charactersBeforeCaret--;
+  }
+  if (event.inputType === "deleteContentForward" && formatted[position] === ".") position++;
+  input.value = formatted;
+  input.setSelectionRange(position, position);
+}
+
 document.addEventListener("input", function (event) {
   if (event.target.matches("[data-stock-stepper] input")) updateStockStepper(event.target);
+  if (event.target.matches("[data-item-price]") && !event.isComposing) formatItemPriceInput(event);
 });
 
 document.addEventListener("contextmenu", function (event) {

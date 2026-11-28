@@ -104,9 +104,12 @@ func itemRupiah(amount string) string {
 	if amount == "" {
 		return "Tidak dicatat"
 	}
+	return "Rp " + FormatItemPriceInput(amount)
+}
+
+func FormatItemPriceInput(amount string) string {
 	integer, fraction, _ := strings.Cut(amount, ".")
 	var formatted strings.Builder
-	formatted.WriteString("Rp ")
 	for i, digit := range integer {
 		if i > 0 && (len(integer)-i)%3 == 0 {
 			formatted.WriteByte('.')

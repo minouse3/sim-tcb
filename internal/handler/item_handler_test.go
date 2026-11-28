@@ -13,6 +13,7 @@ import (
 
 	"sim-tcb/internal/auth"
 	"sim-tcb/internal/service"
+	"sim-tcb/internal/ui/pages"
 )
 
 func TestItemReturnURLAllowsOnlyInventoryAndDashboard(t *testing.T) {
@@ -133,4 +134,28 @@ func (archivedItemStub) Get(context.Context, int32) (service.Item, error) {
 
 func (archivedItemStub) History(context.Context, int32) ([]service.ItemHistoryEntry, error) {
 	return nil, nil
+}
+
+func TestItemValidationRendersOneInlineErrorWithoutToast(t *testing.T) {
+	const message = "Stok target harus sama dengan atau lebih besar dari batas minimum."
+	req := httptest.NewRequest(http.MethodPost, "/barang", nil)
+	req.Header.Set("HX-Request", "true")
+	res := httptest.NewRecorder()
+
+	renderItemActionFailure(res, req, http.StatusUnprocessableEntity, message,
+		pages.ItemForm(pages.ItemFormView{Error: message, ReturnURL: "/barang"}, true))
+
+	if res.Code != http.StatusUnprocessableEntity || strings.Count(res.Body.String(), message) != 1 {
+		t.Fatalf("expected one inline validation error, got HTTP %d", res.Code)
+	}
+	if res.Header().Get("HX-Trigger-After-Settle") != "" {
+		t.Fatal("inline validation must not trigger a duplicate toast")
+	}
+}
+
+func TestEditItemPrefillsPricesInRupiahFormat(t *testing.T) {
+	view := itemFormView(service.Item{BuyPrice: "10000.00", SellPrice: "12500.75"}, "/barang")
+	if view.BuyPrice != "10.000" || view.SellPrice != "12.500,75" {
+		t.Fatalf("edit prices = %q and %q", view.BuyPrice, view.SellPrice)
+	}
 }

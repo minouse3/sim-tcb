@@ -65,7 +65,7 @@ templ itemFilters(v ItemsView) {
 		</div>
 		<div class="min-w-0">
 			<label for="item-filter-category" class="mb-1.5 block text-sm font-semibold text-ink">Kategori</label>
-			<select id="item-filter-category" name="kategori" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="w-full min-h-11 rounded-md border border-border-input bg-surface px-2 py-2 text-base text-ink sm:px-3">
+			<select id="item-filter-category" name="kategori" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="h-11 w-full truncate rounded-md border border-border-input bg-surface px-2 text-sm text-ink sm:px-3 sm:text-base">
 				<option value="">Semua Kategori</option>
 				for _, option := range v.Categories {
 					<option value={ itemNumber(option.ID) } selected?={ v.CategoryID == option.ID }>{ option.Name }</option>
@@ -74,7 +74,7 @@ templ itemFilters(v ItemsView) {
 		</div>
 		<div class="min-w-0">
 			<label for="item-filter-status" class="mb-1.5 block text-sm font-semibold text-ink">Status</label>
-			<select id="item-filter-status" name="status" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="w-full min-h-11 rounded-md border border-border-input bg-surface px-2 py-2 text-base text-ink sm:px-3">
+			<select id="item-filter-status" name="status" hx-get="/barang" hx-trigger="change" hx-include="closest form" class="h-11 w-full truncate rounded-md border border-border-input bg-surface px-2 text-sm text-ink sm:px-3 sm:text-base">
 				<option value="">Semua Status</option>
 				<option value="Habis" selected?={ v.Status == "Habis" }>Habis</option>
 				<option value="Menipis" selected?={ v.Status == "Menipis" }>Menipis</option>

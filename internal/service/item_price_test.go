@@ -12,6 +12,9 @@ func TestParseItemPricePreservesExactHundredths(t *testing.T) {
 		{"24000,5", "24000.50"},
 		{"01.01", "1.01"},
 		{"9999999999.99", "9999999999.99"},
+		{"12.000", "12000.00"},
+		{"24.000,5", "24000.50"},
+		{"9.999.999.999,99", "9999999999.99"},
 	} {
 		t.Run(tt.input, func(t *testing.T) {
 			price, err := parseItemPrice(tt.input, "Harga beli")
@@ -26,7 +29,7 @@ func TestParseItemPricePreservesExactHundredths(t *testing.T) {
 }
 
 func TestParseItemPriceRejectsInvalidAmounts(t *testing.T) {
-	for _, input := range []string{"", "-1", "1e3", "12.000", "1.000,00", "10000000000", "NaN", "1."} {
+	for _, input := range []string{"", "-1", "1e3", "1.00.000", "10.000.50", "1.000,001", "10.000.000.000", "10000000000", "NaN", "1."} {
 		t.Run(input, func(t *testing.T) {
 			if _, err := parseItemPrice(input, "Harga beli"); err == nil {
 				t.Fatalf("parseItemPrice(%q) accepted an invalid amount", input)

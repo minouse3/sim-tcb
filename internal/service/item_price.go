@@ -10,13 +10,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-var itemPricePattern = regexp.MustCompile("^[0-9]{1,10}([.,][0-9]{1,2})?$")
+var (
+	itemPricePattern = regexp.MustCompile("^[0-9]{1,10}([.,][0-9]{1,2})?$")
+	groupedItemPrice = regexp.MustCompile("^[0-9]{1,3}(\\.[0-9]{3}){1,3}(,[0-9]{1,2})?$")
+)
 
 func parseItemPrice(raw, label string) (pgtype.Numeric, error) {
 	input := strings.TrimSpace(raw)
+	if groupedItemPrice.MatchString(input) {
+		input = strings.ReplaceAll(input, ".", "")
+	}
 	if !itemPricePattern.MatchString(input) {
 		return pgtype.Numeric{}, &ValidationError{
-			Message: label + " harus berupa angka 0 sampai 9999999999,99 tanpa pemisah ribuan.",
+			Message: label + " harus berupa angka dari 0 sampai 9.999.999.999,99.",
 		}
 	}
 

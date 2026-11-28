@@ -195,7 +195,7 @@ All routes except `/login`, `/static/*`, and `/healthz` are protected by `Requir
 | `POST` | `/barang/{id}/ubah-stok` | HTMX / Form | Updates stock and writes history atomically, then refreshes the inventory results or returns to the dashboard |
 | `GET` | `/barang/{id}/riwayat` | HTMX Drawer / Page | Shows stock and purchase price history newest first, including for inactive items |
 
-Item actions accept a `kembali` return URL for `/barang` with its list filters or `/dasbor`. Native submissions redirect after success. Inventory HTMX submissions refresh the results in place, and a Quick Update opened from the dashboard reloads `/dasbor` so its KPIs reflect the write.
+Item actions accept a `kembali` return URL for `/barang` with its list filters or `/dasbor`. Native submissions redirect after success. Inventory HTMX submissions refresh the results in place, and a Quick Update opened from the dashboard reloads `/dasbor` so its KPIs reflect the write. Item price fields accept Indonesian thousands grouping and a decimal comma. Inventory validation errors (HTTP 422) are shown inline with focus on the error message.
 
 ### 4.4 DSS Restock Recommendations and Plan Lifecycle Routes (`UC-05`, `UC-10`)
 | Method | Path | Mode | Purpose |
@@ -278,4 +278,4 @@ All multi-step database writes execute inside `pgxpool.BeginTx` with `defer tx.R
 
 - **Structured Logging:** Standard library `log/slog` writing JSON logs to stdout (request method, path, status, latency, error details without sensitive fields).
 - **Graceful Shutdown:** Handles `SIGINT`/`SIGTERM`, drains active HTTP requests (10s timeout), and closes `pgxpool` cleanly.
-- **User-Facing Errors & CRUD Notifications:** Domain errors map to clear Bahasa Indonesia messages rendered inline on forms (with HTMX `htmx:beforeSwap` configured to swap `422`/`400` validation responses) or via popup toast notifications (`HX-Trigger-After-Settle: {"showToast": ...}` via `handler.TriggerSuccess` / `handler.TriggerError`), never exposing raw SQL or Go stack traces to the browser. All mutating actions (password change, item/category/supplier CRUD, Quick Update, restock plan creation/receiving) emit a success or error toast popup.
+- **User-Facing Errors & CRUD Notifications:** Domain errors map to clear Bahasa Indonesia messages rendered inline on forms (with HTMX `htmx:beforeSwap` configured to swap `422`/`400` validation responses) or via popup toast notifications (`HX-Trigger-After-Settle: {"showToast": ...}` via `handler.TriggerSuccess` / `handler.TriggerError`), never exposing raw SQL or Go stack traces to the browser. Mutating actions (password change, item/category/supplier CRUD, Quick Update, restock plan creation/receiving) emit a success or error toast, with inline feedback for inventory validation responses.

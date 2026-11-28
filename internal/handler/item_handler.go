@@ -373,7 +373,7 @@ func renderItemActionFailure(w http.ResponseWriter, r *http.Request, status int,
 		w.Header().Set("X-Item-Error", "true")
 		w.Header().Set("HX-Retarget", "#"+itemModalID)
 		w.Header().Set("HX-Reswap", "innerHTML")
-		if r.Method != http.MethodGet {
+		if r.Method != http.MethodGet && status != http.StatusUnprocessableEntity {
 			TriggerError(w, message)
 		}
 	}
@@ -452,7 +452,8 @@ func itemFormView(item service.Item, returnURL string) pages.ItemFormView {
 	}
 	return pages.ItemFormView{
 		ID: item.ID, Name: item.Name, Brand: item.Brand, Spec: item.Specification, Unit: item.Unit,
-		Category: fmtInt32(item.CategoryID), Supplier: supplier, BuyPrice: item.BuyPrice, SellPrice: item.SellPrice,
+		Category: fmtInt32(item.CategoryID), Supplier: supplier,
+		BuyPrice: pages.FormatItemPriceInput(item.BuyPrice), SellPrice: pages.FormatItemPriceInput(item.SellPrice),
 		Stock: fmtInt32(item.Stock), Minimum: fmtInt32(item.MinimumStock), Target: fmtInt32(item.TargetStock),
 		ReturnURL: returnURL,
 	}
