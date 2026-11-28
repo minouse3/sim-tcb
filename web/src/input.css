@@ -92,17 +92,6 @@
   pointer-events: none;
 }
 
-.brand-header-sidebar {
-  background-image: url("/static/img/header-logo-white.png");
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  aspect-ratio: 753 / 212;
-  user-select: none;
-  -webkit-user-drag: none;
-  pointer-events: none;
-}
-
 .brand-icon-circle {
   background-image: url("/static/img/icon-cb.png");
   background-size: cover;
@@ -112,6 +101,12 @@
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .desktop-sidebar[data-collapsed="true"] {
+    width: 5rem;
+  }
 }
 
 .htmx-indicator {

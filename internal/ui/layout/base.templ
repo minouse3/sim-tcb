@@ -61,19 +61,53 @@ templ AppShell(title string, activeNav string) {
 
 			<div class="min-h-dvh lg:flex">
 				<!-- Desktop Fixed Sidebar (>= 1024px) -->
-				<aside class="nav-dark hidden lg:flex lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:w-64 lg:shrink-0 lg:flex-col bg-nav-bg text-nav-text border-r border-slate-800">
-					<div class="px-4 py-4 border-b border-slate-700/80 select-none" data-protect-brand="true">
-						<a href="/dasbor" aria-label="Toko Alat-Alat Listrik Cahaya Baru" class="block">
-							<div
-								role="img"
-								aria-label="Toko Alat-Alat Listrik Cahaya Baru"
-								class="brand-header-sidebar w-full"
-							></div>
-						</a>
+				<aside
+					id="desktop-sidebar"
+					class="desktop-sidebar nav-dark hidden lg:flex lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:w-64 lg:shrink-0 lg:flex-col bg-nav-bg text-nav-text border-r border-slate-800"
+					:data-collapsed="sidebarCollapsed"
+				>
+					<div class="h-14 px-2.5 flex items-center border-b border-slate-700/80 select-none shrink-0" data-protect-brand="true">
+						<div class="flex items-center gap-1.5 w-full min-w-0" x-show="isSidebarExpanded">
+							<button
+								type="button"
+								class="inline-flex items-center justify-center shrink-0 min-w-11 min-h-11 rounded-full text-nav-text hover:bg-nav-hover active:bg-slate-700"
+								@click="toggleSidebar"
+								:aria-expanded="sidebarAriaExpanded"
+								aria-controls="desktop-sidebar"
+								:aria-label="sidebarToggleLabel"
+							>
+								@components.IconList("w-6 h-6 shrink-0")
+							</button>
+							<a
+								href="/dasbor"
+								class="inline-flex items-center gap-2 min-h-11 min-w-0 select-none"
+								data-protect-brand="true"
+							>
+								<span role="img" aria-hidden="true" class="brand-icon-circle w-7 h-7 shrink-0"></span>
+								<span class="text-[13px] font-bold tracking-wide text-white whitespace-nowrap">TOKO CAHAYA BARU</span>
+							</a>
+						</div>
+						<div class="flex items-center justify-center w-full" x-show="isSidebarCollapsed" style="display: none;">
+							<button
+								type="button"
+								class="inline-flex items-center justify-center shrink-0 min-w-11 min-h-11 rounded-full text-nav-text hover:bg-nav-hover active:bg-slate-700"
+								@click="toggleSidebar"
+								:aria-expanded="sidebarAriaExpanded"
+								aria-controls="desktop-sidebar"
+								:aria-label="sidebarToggleLabel"
+							>
+								@components.IconList("w-6 h-6 shrink-0")
+							</button>
+						</div>
 					</div>
-					<nav aria-label="Navigasi utama" class="p-3 space-y-1 flex-1">
+					<nav aria-label="Navigasi utama" class="p-3 space-y-1 flex-1" x-show="isSidebarExpanded">
 						for _, item := range PrimaryNav {
 							@navLink(item, activeNav, false)
+						}
+					</nav>
+					<nav aria-label="Navigasi ringkas" class="p-1.5 space-y-1 flex-1" x-show="isSidebarCollapsed" style="display: none;">
+						for _, item := range PrimaryNav {
+							@sidebarRailLink(item, activeNav)
 						}
 					</nav>
 				</aside>
@@ -90,23 +124,25 @@ templ AppShell(title string, activeNav string) {
 				>
 					<div class="fixed inset-0 bg-slate-950/60" @click="closeDrawer" aria-hidden="true"></div>
 					<div class="nav-dark relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-nav-bg text-nav-text shadow-xl">
-						<div class="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-700/80 select-none" data-protect-brand="true">
-							<a href="/dasbor" @click="closeDrawer" aria-label="Toko Alat-Alat Listrik Cahaya Baru" class="block flex-1 min-w-0">
-								<div
-									role="img"
-									aria-label="Toko Alat-Alat Listrik Cahaya Baru"
-									class="brand-header-sidebar w-full"
-								></div>
-							</a>
+						<div class="h-14 px-5 flex items-center gap-2 border-b border-slate-700/80 select-none shrink-0" data-protect-brand="true">
 							<button
 								id="tablet-drawer-close"
 								type="button"
-								class="inline-flex items-center justify-center shrink-0 min-w-11 min-h-11 rounded-md text-nav-text hover:bg-nav-hover active:bg-slate-700"
+								class="inline-flex items-center justify-center shrink-0 min-w-11 min-h-11 rounded-full text-nav-text hover:bg-nav-hover active:bg-slate-700"
 								@click="closeDrawer"
-								aria-label="Tutup menu"
+								aria-label="Tutup menu navigasi"
 							>
-								@components.IconX("w-5 h-5")
+								@components.IconList("w-6 h-6 shrink-0")
 							</button>
+							<a
+								href="/dasbor"
+								@click="closeDrawer"
+								class="inline-flex items-center gap-2 min-h-11 min-w-0 select-none"
+								data-protect-brand="true"
+							>
+								<span role="img" aria-hidden="true" class="brand-icon-circle w-7 h-7 shrink-0"></span>
+								<span class="text-xs sm:text-sm font-bold tracking-wide text-white whitespace-nowrap">TOKO CAHAYA BARU</span>
+							</a>
 						</div>
 						<nav aria-label="Navigasi tablet" class="p-3 space-y-1 flex-1">
 							for _, item := range PrimaryNav {
@@ -118,18 +154,18 @@ templ AppShell(title string, activeNav string) {
 
 				<!-- Workspace Column (Unified Sticky Header + Main Content) -->
 				<div class="flex-1 min-w-0 flex flex-col">
-					<header class="sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-3.5 sm:px-5 md:px-6 lg:px-8 bg-nav-bg text-nav-text border-b border-slate-800 lg:bg-surface lg:text-ink lg:border-border-subtle">
-						<!-- Left: Tablet Menu Trigger + Mobile/Tablet Brand (Toko Cahaya Baru + circular CB icon on right) -->
-						<div class="flex items-center gap-2.5 min-w-0">
+					<header class="sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-3.5 sm:px-5 md:px-5 lg:px-8 bg-nav-bg text-nav-text border-b border-slate-800 lg:bg-surface lg:text-ink lg:border-border-subtle">
+						<!-- Left: YouTube-style Hamburger + Circled Brand Icon + TOKO CAHAYA BARU -->
+						<div class="flex items-center gap-2 min-w-0">
 							<button
 								type="button"
-								class="hidden md:inline-flex lg:hidden items-center gap-2 min-h-11 px-3.5 rounded-md bg-nav-hover text-sm font-medium text-white hover:bg-slate-700 active:bg-slate-600"
+								class="hidden md:inline-flex lg:hidden items-center justify-center shrink-0 min-w-11 min-h-11 rounded-full text-white hover:bg-nav-hover active:bg-slate-700"
 								@click="openDrawer"
 								:aria-expanded="drawerOpen"
 								aria-controls="tablet-nav-drawer"
+								aria-label="Buka menu navigasi"
 							>
-								@components.IconList("w-5 h-5 shrink-0")
-								<span>Menu</span>
+								@components.IconList("w-6 h-6 shrink-0")
 							</button>
 							<a
 								href="/dasbor"
@@ -138,6 +174,16 @@ templ AppShell(title string, activeNav string) {
 							>
 								<span role="img" aria-hidden="true" class="brand-icon-circle w-7 h-7 shrink-0"></span>
 								<span class="text-xs sm:text-sm font-bold tracking-wide text-white whitespace-nowrap">TOKO CAHAYA BARU</span>
+							</a>
+							<a
+								href="/dasbor"
+								class="hidden lg:inline-flex items-center gap-2 min-h-11 min-w-0 select-none"
+								x-show="isSidebarCollapsed"
+								style="display: none;"
+								data-protect-brand="true"
+							>
+								<span role="img" aria-hidden="true" class="brand-icon-circle w-7 h-7 shrink-0"></span>
+								<span class="text-sm font-bold tracking-wide text-ink whitespace-nowrap">TOKO CAHAYA BARU</span>
 							</a>
 						</div>
 
@@ -310,6 +356,29 @@ templ navIcon(key string) {
 			@components.IconFileText("w-5 h-5 shrink-0")
 		case "master":
 			@components.IconFolders("w-5 h-5 shrink-0")
+	}
+}
+
+templ sidebarRailLink(item NavItem, activeNav string) {
+	if item.Key == activeNav {
+		<a
+			href={ templ.SafeURL(item.Href) }
+			aria-current="page"
+			title={ item.Label }
+			class="flex flex-col items-center justify-center gap-1 min-h-14 px-1 py-2 rounded-md bg-primary text-white text-center"
+		>
+			@navIcon(item.Key)
+			<span class="text-[10px] font-semibold leading-[1.15]">{ item.MobileLabel }</span>
+		</a>
+	} else {
+		<a
+			href={ templ.SafeURL(item.Href) }
+			title={ item.Label }
+			class="flex flex-col items-center justify-center gap-1 min-h-14 px-1 py-2 rounded-md text-nav-text hover:bg-nav-hover hover:text-white active:bg-slate-700 text-center"
+		>
+			@navIcon(item.Key)
+			<span class="text-[10px] font-medium leading-[1.15]">{ item.MobileLabel }</span>
+		</a>
 	}
 }
 

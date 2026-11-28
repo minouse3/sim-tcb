@@ -4,7 +4,31 @@ document.addEventListener("alpine:init", function () {
       drawerOpen: false,
       profileOpen: false,
       logoutConfirmOpen: false,
+      sidebarCollapsed: false,
       lastTrigger: null,
+      init() {
+        try {
+          this.sidebarCollapsed = window.localStorage.getItem("sim_tcb_sidebar_collapsed") === "1";
+        } catch (_) {}
+      },
+      isSidebarExpanded() {
+        return !this.sidebarCollapsed;
+      },
+      isSidebarCollapsed() {
+        return this.sidebarCollapsed;
+      },
+      sidebarAriaExpanded() {
+        return this.sidebarCollapsed ? "false" : "true";
+      },
+      sidebarToggleLabel() {
+        return this.sidebarCollapsed ? "Perluas menu navigasi" : "Ciutkan menu navigasi";
+      },
+      toggleSidebar() {
+        this.sidebarCollapsed = !this.sidebarCollapsed;
+        try {
+          window.localStorage.setItem("sim_tcb_sidebar_collapsed", this.sidebarCollapsed ? "1" : "0");
+        } catch (_) {}
+      },
       openDrawer() {
         this.profileOpen = false;
         this.lastTrigger = document.activeElement;
